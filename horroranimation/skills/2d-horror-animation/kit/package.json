@@ -1,3 +1,37 @@
-{"name":"horror-cartoon-video","private":true,"type":"module","dependencies":{"playwright":"1.56.0"}}
-"start:desktop": "electron .",
-"build:portable": "electron-builder --win portable --x64"
+{
+  "name": "horror-cartoon-video",
+  "private": true,
+  "type": "commonjs",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start:desktop": "electron .",
+    "build:portable": "electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "playwright": "1.56.0"
+  },
+  "devDependencies": {
+    "electron": "32.2.6",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "local.dreadrules.renderer",
+    "productName": "DreadRules Renderer",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "web/**/*",
+      "electron/**/*",
+      "audio/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    }
+  }
+}
