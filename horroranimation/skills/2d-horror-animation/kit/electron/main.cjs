@@ -5,9 +5,6 @@ const fs = require("fs");
 
 let win;
 let localServer;
-
-// The currently loaded project plan (the JSON that normally lives in web/plan.js).
-// null = use the file baked into web/plan.js.
 let activeProject = null;
 
 const MIME_TYPES = {
@@ -29,6 +26,143 @@ const MIME_TYPES = {
   ".ogg": "audio/ogg"
 };
 
+function safeNumber(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+function normalizeRule(rule, index, plan) {
+  const number = safeNumber(rule.number ?? rule.n ?? rule.rule ?? index + 1, index + 1);
+  const kind =
+    rule.kind ||
+    rule.displayObject ||
+    rule.object ||
+    rule.ruleObject ||
+    plan.ruleObject ||
+    "tv";
+
+  return {
+    number,
+    text: String(rule.text || rule.ruleText || `Rule ${number}`),
+    displayObject: kind,
+    kind,
+    location: rule.location || plan.place || plan.setting || plan.set || "scene",
+    scareLevel: safeNumber(rule.scareLevel ?? rule.fear ?? rule.level, Math.min(10, number + 1)),
+    environmentChange: rule.environmentChange || rule.env || rule.change || "The scene gets worse.",
+    cameraStyle: rule.cameraStyle || rule.camera?.mode || "medium",
+    audioCue: rule.audioCue || rule.sound?.cue || rule.sound || "low hum",
+    editTip: rule.editTip || rule.editingInstruction || "slow push-in",
+    corrupt: Number(rule.corrupt || 0),
+    glitchWord: rule.glitchWord || null,
+    final: Boolean(rule.final || number === (plan.rules || []).length)
+  };
+}
+
+function normalizePlan(input) {
+  if (!input || typeof input !== "object") {
+    throw new Error("Project file is not a JSON object.");
+  }
+
+  const fps = safeNumber(input.fps || input.render?.fps, 30);
+  const durationSeconds = safeNumber(
+    input.durationSeconds || input.duration || (input.N ? input.N / fps : 60),
+    60
+  );
+  const N = safeNumber(input.N, Math.round(durationSeconds * fps));
+
+  const rawRules = Array.isArray(input.rules) ? input.rules : [];
+  if (!rawRules.length) {
+    throw new Error("Project is missing a non-empty rules array.");
+  }
+
+  const ruleObjectFromFirst =
+    rawRules[0]?.kind ||
+    rawRules[0]?.displayObject ||
+    rawRules[0]?.object ||
+    input.ruleObject ||
+    "tv";
+
+  const ruleObjects = Array.isArray(input.ruleObjects) && input.ruleObjects.length
+    ? input.ruleObjects.map((obj) => {
+        if (typeof obj === "string") return obj;
+        return obj.kind || obj.type || obj.id || obj.object || ruleObjectFromFirst;
+      })
+    : [ruleObjectFromFirst];
+
+  const uniqueRuleObjects = [...new Set(ruleObjects.filter(Boolean))];
+
+  const plan = {
+    title: input.title || "Untitled DreadRules Project",
+    mode: "scene_only",
+    sceneOnly: true,
+
+    setting: input.setting || input.set || "school",
+    set: input.set || input.setting || "school",
+    theme: input.theme || input.style?.look || null,
+    place: input.place || input.setting || "empty school hallway",
+
+    ruleObject: input.ruleObject || uniqueRuleObjects[0] || "tv",
+    ruleObjects: uniqueRuleObjects.length ? uniqueRuleObjects : ["tv"],
+
+    sceneScale: input.sceneScale || "spacious",
+    scareIntensity: safeNumber(input.scareIntensity, 8),
+    jumpscareFrequency: input.jumpscareFrequency || "low",
+    decayStyle: input.decayStyle || "cracks",
+    cameraMode: input.cameraMode || input.camera?.mode || "cinematic",
+
+    durationSeconds,
+    fps,
+    N,
+    seed: safeNumber(input.seed, 1),
+    overlayText: false,
+
+    logline:
+      input.logline ||
+      `${rawRules.length} rules appear on objects inside ${input.place || input.setting || "the scene"}.`,
+
+    rules: [],
+    beats: Array.isArray(input.beats) ? input.beats : [],
+    soundCues: Array.isArray(input.soundCues) ? input.soundCues : []
+  };
+
+  plan.rules = rawRules.map((rule, index) => normalizeRule(rule, index, plan));
+
+  return plan;
+}
+
+function validatePlan(plan) {
+  const problems = [];
+
+  if (!plan || typeof plan !== "object") {
+    problems.push("Project is not an object.");
+  }
+
+  if (!Array.isArray(plan.rules) || plan.rules.length === 0) {
+    problems.push("Missing non-empty rules array.");
+  }
+
+  if (!plan.set && !plan.setting) {
+    problems.push("Missing set/setting.");
+  }
+
+  if (typeof plan.N !== "number" || plan.N <= 0) {
+    problems.push("Missing positive N frame count.");
+  }
+
+  if (typeof plan.fps !== "number" || plan.fps <= 0) {
+    problems.push("Missing positive fps.");
+  }
+
+  if (!Array.isArray(plan.ruleObjects) || plan.ruleObjects.length === 0) {
+    problems.push("Missing ruleObjects array.");
+  }
+
+  return {
+    ok: problems.length === 0,
+    problems
+  };
+}
+
 function startLocalServer() {
   const webRoot = path.resolve(__dirname, "../web");
 
@@ -38,21 +172,18 @@ function startLocalServer() {
         const requestUrl = new URL(request.url, "http://127.0.0.1");
         let pathname = decodeURIComponent(requestUrl.pathname);
 
-        if (pathname === "/") {
-          pathname = "/index.html";
-        }
+        if (pathname === "/") pathname = "/desktop.html";
 
-        // Serve the loaded project as plan.js so the renderer uses it
-        // without us ever editing the file on disk.
         if (pathname === "/plan.js" && activeProject) {
           const body =
-            "// served live by the desktop app (loaded project)\n" +
+            "// served live by DreadRules Renderer EXE\n" +
             "export default " +
-            JSON.stringify(activeProject, null, 1) +
+            JSON.stringify(activeProject, null, 2) +
             ";\n";
+
           response.writeHead(200, {
             "Content-Type": "text/javascript; charset=utf-8",
-            "Cache-Control": "no-cache"
+            "Cache-Control": "no-store"
           });
           response.end(body);
           return;
@@ -61,39 +192,37 @@ function startLocalServer() {
         const relativePath = pathname.replace(/^[/\\]+/, "");
         const filePath = path.resolve(webRoot, relativePath);
 
-        if (
-          filePath !== webRoot &&
-          !filePath.startsWith(webRoot + path.sep)
-        ) {
-          response.writeHead(403, {
-            "Content-Type": "text/plain; charset=utf-8"
-          });
+        if (filePath !== webRoot && !filePath.startsWith(webRoot + path.sep)) {
+          response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
           response.end("Forbidden");
           return;
         }
 
         fs.readFile(filePath, (error, data) => {
           if (error) {
-            response.writeHead(404, {
-              "Content-Type": "text/plain; charset=utf-8"
-            });
-            response.end(`File not found: ${relativePath}`);
+            response.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+            response.end(`
+              <!doctype html>
+              <html>
+                <body style="background:#050914;color:white;font-family:Arial;padding:40px">
+                  <h1>DreadRules file missing</h1>
+                  <p>Could not find: ${relativePath}</p>
+                </body>
+              </html>
+            `);
             return;
           }
 
           const extension = path.extname(filePath).toLowerCase();
           response.writeHead(200, {
-            "Content-Type":
-              MIME_TYPES[extension] || "application/octet-stream",
+            "Content-Type": MIME_TYPES[extension] || "application/octet-stream",
             "Cache-Control": "no-cache"
           });
           response.end(data);
         });
       } catch (error) {
-        response.writeHead(500, {
-          "Content-Type": "text/plain; charset=utf-8"
-        });
-        response.end(error.message);
+        response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        response.end(error.stack || error.message);
       }
     });
 
@@ -125,31 +254,19 @@ async function createWindow() {
 
   win.once("ready-to-show", () => win.show());
 
-  win.webContents.on(
-    "did-fail-load",
-    (_event, errorCode, errorDescription, validatedURL) => {
-      dialog.showErrorBox(
-        "DreadRules failed to load",
-        [`Error ${errorCode}: ${errorDescription}`, validatedURL].join("\n")
-      );
-    }
-  );
+  win.webContents.on("console-message", (_event, level, message, line, sourceId) => {
+    console.log(`[Renderer ${level}] ${message} (${sourceId}:${line})`);
+  });
 
-  win.webContents.on(
-    "console-message",
-    (_event, level, message, line, sourceId) => {
-      console.log(`[Renderer ${level}] ${message} (${sourceId}:${line})`);
-    }
-  );
+  win.webContents.on("did-fail-load", (_event, code, desc, url) => {
+    dialog.showErrorBox("DreadRules failed to load", `Error ${code}: ${desc}\n${url}`);
+  });
 
   await win.loadURL(`http://127.0.0.1:${port}/desktop.html`);
 }
 
 app.whenReady().then(createWindow).catch((error) => {
-  dialog.showErrorBox(
-    "DreadRules startup error",
-    error.stack || error.message
-  );
+  dialog.showErrorBox("DreadRules startup error", error.stack || error.message);
   app.quit();
 });
 
@@ -164,41 +281,13 @@ app.on("before-quit", () => {
   }
 });
 
-app.on("activate", () => {
-  if (BrowserWindow.getAllWindows().length === 0) {
-    createWindow().catch(console.error);
-  }
-});
-
-// Minimal check that an object looks like a DreadRules plan.
-function validatePlan(plan) {
-  const problems = [];
-  if (!plan || typeof plan !== "object") {
-    return { ok: false, problems: ["File is not a JSON object."] };
-  }
-  if (!Array.isArray(plan.rules) || plan.rules.length === 0) {
-    problems.push("Missing a non-empty 'rules' array.");
-  }
-  if (!Array.isArray(plan.beats) || plan.beats.length === 0) {
-    problems.push("Missing a non-empty 'beats' array.");
-  }
-  if (!plan.set && !plan.setting) {
-    problems.push("Missing 'set' / 'setting'.");
-  }
-  if (typeof plan.N !== "number" || plan.N <= 0) {
-    problems.push("Missing numeric frame count 'N'.");
-  }
-  return { ok: problems.length === 0, problems };
-}
-
-// Load a project file the user picks. Returns a summary for the UI.
 ipcMain.handle("dr:load-project", async () => {
   const result = await dialog.showOpenDialog(win, {
     title: "Open DreadRules project",
     properties: ["openFile"],
     filters: [
-      { name: "DreadRules project", extensions: ["dreadrules", "json"] },
-      { name: "All files", extensions: ["*"] }
+      { name: "DreadRules Project", extensions: ["dreadrules", "json"] },
+      { name: "All Files", extensions: ["*"] }
     ]
   });
 
@@ -208,11 +297,18 @@ ipcMain.handle("dr:load-project", async () => {
 
   const filePath = result.filePaths[0];
 
-  let plan;
+  let raw;
   try {
-    plan = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    raw = JSON.parse(fs.readFileSync(filePath, "utf8"));
   } catch (error) {
     return { ok: false, error: "Not valid JSON: " + error.message };
+  }
+
+  let plan;
+  try {
+    plan = normalizePlan(raw);
+  } catch (error) {
+    return { ok: false, error: error.message };
   }
 
   const check = validatePlan(plan);
@@ -225,54 +321,54 @@ ipcMain.handle("dr:load-project", async () => {
   return {
     ok: true,
     name: path.basename(filePath),
-    title: plan.title || "Untitled project",
+    title: plan.title,
     rules: plan.rules.length,
-    seconds: plan.durationSeconds || Math.round((plan.N || 0) / (plan.fps || 30)),
-    set: plan.set || plan.setting,
-    object: plan.ruleObject || (plan.ruleObjects && plan.ruleObjects[0]) || "tv"
+    seconds: plan.durationSeconds,
+    set: plan.set,
+    object: plan.ruleObject
   };
 });
 
-// Go back to the plan.js baked into the build.
 ipcMain.handle("dr:reset-project", async () => {
   activeProject = null;
   return { ok: true };
 });
 
-// Tell the UI whether a custom project is loaded (used on desktop.html load).
 ipcMain.handle("dr:project-status", async () => {
   if (!activeProject) return { loaded: false };
+
   return {
     loaded: true,
-    title: activeProject.title || "Untitled project",
-    rules: Array.isArray(activeProject.rules) ? activeProject.rules.length : 0,
-    seconds:
-      activeProject.durationSeconds ||
-      Math.round((activeProject.N || 0) / (activeProject.fps || 30)),
-    set: activeProject.set || activeProject.setting
+    title: activeProject.title,
+    rules: activeProject.rules.length,
+    seconds: activeProject.durationSeconds,
+    set: activeProject.set
   };
 });
 
-// Save the currently loaded project back out as a .dreadrules file.
 ipcMain.handle("dr:save-project", async () => {
   if (!activeProject) {
     return { ok: false, error: "No project is loaded." };
   }
+
   const result = await dialog.showSaveDialog(win, {
     title: "Save DreadRules project",
-    defaultPath: (activeProject.title || "project")
-      .replace(/[^\w\-]+/g, "-")
-      .toLowerCase() + ".dreadrules",
-    filters: [{ name: "DreadRules project", extensions: ["dreadrules", "json"] }]
+    defaultPath:
+      activeProject.title.replace(/[^\w\-]+/g, "-").toLowerCase() + ".dreadrules",
+    filters: [
+      { name: "DreadRules Project", extensions: ["dreadrules"] },
+      { name: "JSON", extensions: ["json"] }
+    ]
   });
+
   if (result.canceled || !result.filePath) {
     return { ok: false, canceled: true };
   }
+
   fs.writeFileSync(result.filePath, JSON.stringify(activeProject, null, 2));
   return { ok: true, path: result.filePath };
 });
 
-// Save arbitrary bytes (a rendered video or a snapshot).
 ipcMain.handle("dr:save-file", async (_event, payload) => {
   const name = payload?.name || "dreadrules-render.webm";
   const data = payload?.data;
@@ -283,9 +379,11 @@ ipcMain.handle("dr:save-file", async (_event, payload) => {
   let buffer;
   if (Array.isArray(data)) buffer = Buffer.from(data);
   else if (data instanceof ArrayBuffer) buffer = Buffer.from(data);
-  else if (ArrayBuffer.isView(data))
+  else if (ArrayBuffer.isView(data)) {
     buffer = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
-  else buffer = Buffer.from(String(data ?? ""));
+  } else {
+    buffer = Buffer.from(String(data ?? ""));
+  }
 
   fs.writeFileSync(result.filePath, buffer);
   return result.filePath;
@@ -295,6 +393,7 @@ ipcMain.handle("dr:choose-folder", async () => {
   const result = await dialog.showOpenDialog(win, {
     properties: ["openDirectory", "createDirectory"]
   });
+
   if (result.canceled || !result.filePaths.length) return null;
   return result.filePaths[0];
 });
