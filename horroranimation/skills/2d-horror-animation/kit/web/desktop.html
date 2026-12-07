@@ -1,136 +1,532 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>DreadRules Renderer</title>
-  <style>
-    :root{--bg:#050914;--text:#e9eefc;--muted:#8d9ab8;--accent:#8b5cf6;--line:rgba(255,255,255,.1)}
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
-    .shell{width:100%;max-width:540px;padding:32px 24px;display:flex;flex-direction:column;gap:18px}
-    .brand{display:flex;align-items:center;gap:14px}
-    .logo{width:52px;height:52px;border-radius:14px;background:radial-gradient(circle at 30% 20%,#a78bfa,#4c1d95 70%);box-shadow:0 0 40px rgba(139,92,246,.4);display:grid;place-items:center;font-size:20px;font-weight:900}
-    h1{font-size:22px;line-height:1.1}
-    .sub{color:var(--muted);font-size:13px;margin-top:3px}
-    .card{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
-    .card h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#c7d2fe}
-    .info{color:var(--muted);font-size:13px;line-height:1.5}
-    .info b{color:var(--text)}
-    button{border:0;border-radius:11px;padding:13px 16px;color:#fff;cursor:pointer;font-size:14px;font-weight:700;transition:opacity .15s}
-    button:hover{opacity:.85}
-    .btn-primary{background:linear-gradient(135deg,#8b5cf6,#5b21b6);font-size:16px;padding:15px}
-    .btn-blue{background:linear-gradient(135deg,#38bdf8,#0369a1)}
-    .btn-dark{background:#1e293b}
-    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    #statusMsg{color:var(--muted);font-size:12px;text-align:center}
-    .tag{display:inline-block;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(56,189,248,.12);color:#bae6fd;border:1px solid rgba(56,189,248,.25)}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DreadRules Renderer</title>
+<style>
+  :root{
+    --bg:#080606;
+    --panel:#15100f;
+    --panel2:#201716;
+    --line:rgba(255,255,255,.14);
+    --text:#f5ece7;
+    --muted:#ad9d96;
+    --hot:#ff7643;
+    --red:#cf2b36;
+    --blue:#69a7ff;
+    --ok:#5ee38c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 8%,rgba(255,118,67,.12),transparent 28%),
+      radial-gradient(circle at 80% 20%,rgba(105,167,255,.10),transparent 30%),
+      linear-gradient(180deg,#120c0b 0,#050404 100%);
+    color:var(--text);
+    font-family:Arial,Helvetica,sans-serif;
+    overflow:hidden;
+  }
+  .shell{
+    min-height:100vh;
+    display:grid;
+    grid-template-rows:auto 1fr auto;
+    padding:24px;
+    gap:18px;
+  }
+  .top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .mark{
+    width:42px;
+    height:42px;
+    border-radius:12px;
+    background:
+      linear-gradient(135deg,var(--hot),#7d171f);
+    box-shadow:0 16px 46px rgba(255,118,67,.22);
+    position:relative;
+  }
+  .mark:after{
+    content:"";
+    position:absolute;
+    inset:10px;
+    border:2px solid rgba(0,0,0,.45);
+    border-radius:8px;
+  }
+  h1{
+    margin:0;
+    font-size:18px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .sub{
+    margin-top:3px;
+    font-size:12px;
+    color:var(--muted);
+    font-family:Consolas,"Courier New",monospace;
+  }
+  .badge{
+    padding:8px 11px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:rgba(255,255,255,.05);
+    color:var(--muted);
+    font:700 12px Consolas,"Courier New",monospace;
+  }
+  .main{
+    display:grid;
+    grid-template-columns:minmax(0,1.35fr) minmax(320px,.65fr);
+    gap:18px;
+    min-height:0;
+  }
+  @media(max-width:900px){
+    body{overflow:auto}
+    .main{grid-template-columns:1fr}
+  }
+  .hero,.card{
+    border:1px solid var(--line);
+    border-radius:22px;
+    background:linear-gradient(180deg,rgba(32,23,22,.92),rgba(12,9,9,.92));
+    box-shadow:0 24px 80px rgba(0,0,0,.35);
+  }
+  .hero{
+    min-height:520px;
+    padding:26px;
+    display:grid;
+    grid-template-rows:auto 1fr auto;
+    overflow:hidden;
+    position:relative;
+  }
+  .hero:before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px),
+      linear-gradient(0deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:42px 42px;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.8),transparent 85%);
+    pointer-events:none;
+  }
+  .hero h2{
+    position:relative;
+    margin:0;
+    max-width:820px;
+    font-size:clamp(36px,6vw,74px);
+    line-height:.94;
+    letter-spacing:-.05em;
+  }
+  .hero p{
+    position:relative;
+    max-width:650px;
+    margin:16px 0 0;
+    color:var(--muted);
+    font-size:16px;
+    line-height:1.55;
+  }
+  .preview{
+    position:relative;
+    align-self:center;
+    height:250px;
+    margin-top:20px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:18px;
+    overflow:hidden;
+    background:
+      linear-gradient(180deg,#a9def5 0,#e8d7a9 33%,#c48456 34%,#7c4638 100%);
+  }
+  .window{
+    position:absolute;
+    top:34px;
+    width:150px;
+    height:86px;
+    background:#c6f1ff;
+    border:5px solid #6c7774;
+  }
+  .window.one{left:70px}
+  .window.two{left:270px}
+  .window.three{left:470px}
+  .counter{
+    position:absolute;
+    left:60px;
+    right:60px;
+    top:135px;
+    height:42px;
+    border:5px solid #15100f;
+    background:#aeb9b9;
+  }
+  .phone{
+    position:absolute;
+    left:50%;
+    bottom:26px;
+    width:52px;
+    height:90px;
+    transform:translateX(-50%) rotate(-8deg);
+    border:5px solid #080808;
+    border-radius:9px;
+    background:#101218;
+  }
+  .phone:after{
+    content:"RULE 01";
+    position:absolute;
+    left:6px;
+    right:6px;
+    top:10px;
+    bottom:10px;
+    background:#eaf5e8;
+    color:#111b16;
+    font:800 7px Consolas,"Courier New",monospace;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding-top:13px;
+  }
+  .redlight{
+    position:absolute;
+    left:0;
+    right:0;
+    top:0;
+    height:100%;
+    background:radial-gradient(circle at 50% 45%,rgba(255,0,0,.28),transparent 58%);
+    animation:pulse 1.2s infinite alternate;
+  }
+  @keyframes pulse{from{opacity:.1}to{opacity:.65}}
+  .actions{
+    position:relative;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:20px;
+  }
+  button{
+    height:42px;
+    padding:0 16px;
+    border:1px solid rgba(255,255,255,.2);
+    border-radius:11px;
+    background:rgba(255,255,255,.07);
+    color:var(--text);
+    font-weight:900;
+    font-size:13px;
+    cursor:pointer;
+  }
+  button:hover{background:rgba(255,255,255,.13)}
+  button.primary{
+    background:var(--hot);
+    border-color:var(--hot);
+    color:#1b0c07;
+  }
+  button.danger{
+    border-color:rgba(207,43,54,.7);
+    color:#ffc5c9;
+  }
+  button:disabled{
+    opacity:.5;
+    cursor:not-allowed;
+  }
+  .side{
+    display:grid;
+    gap:14px;
+    align-content:start;
+  }
+  .card{
+    padding:18px;
+  }
+  .card h3{
+    margin:0 0 12px;
+    font-size:12px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .fact{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    padding:10px 0;
+    border-bottom:1px solid rgba(255,255,255,.08);
+    color:var(--muted);
+    font-size:13px;
+  }
+  .fact:last-child{border-bottom:0}
+  .fact strong{
+    color:var(--text);
+    text-align:right;
+  }
+  .status{
+    min-height:46px;
+    padding:13px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:13px;
+    background:rgba(255,255,255,.05);
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.4;
+  }
+  .ok{color:var(--ok)}
+  .warn{color:#ffd174}
+  .bad{color:#ff8c8c}
+  .footer{
+    display:flex;
+    justify-content:space-between;
+    gap:16px;
+    color:var(--muted);
+    font:12px Consolas,"Courier New",monospace;
+  }
+</style>
 </head>
 <body>
-  <div class="shell">
+<div class="shell">
+  <header class="top">
     <div class="brand">
-      <div class="logo">DR</div>
+      <div class="mark"></div>
       <div>
         <h1>DreadRules Renderer</h1>
-        <div class="sub">Desktop EXE — portable renderer</div>
+        <div class="sub">portable desktop preview · scene-only · WebM export</div>
       </div>
     </div>
+    <div class="badge" id="desktopBadge">Checking desktop bridge…</div>
+  </header>
 
-    <div class="card">
-      <h2>Current scene</h2>
-      <div class="info" id="sceneInfo">
-        <b>Built-in: Rules for the School TV</b><br>
-        School hallway · 8 rules · 60 s · scene-only
+  <main class="main">
+    <section class="hero">
+      <div>
+        <h2>Load a rules-horror project and play the scene.</h2>
+        <p>
+          This menu loads your .dreadrules file into the local renderer. If the project names a custom scene page, like
+          <strong>lunchlady.html</strong>, Play Scene opens that page instead of the default index scene.
+        </p>
       </div>
-      <div><span class="tag" id="sourceTag">built-in plan.js</span></div>
-    </div>
 
-    <div class="card">
-      <h2>Project file</h2>
-      <button class="btn-blue" onclick="loadProject()">Open Project (.dreadrules / .json)</button>
-      <div class="row">
-        <button class="btn-dark" onclick="saveProject()">Save loaded project</button>
-        <button class="btn-dark" onclick="resetProject()">Use built-in scene</button>
+      <div class="preview" aria-hidden="true">
+        <div class="window one"></div>
+        <div class="window two"></div>
+        <div class="window three"></div>
+        <div class="counter"></div>
+        <div class="phone"></div>
+        <div class="redlight"></div>
       </div>
-      <div class="info" id="fileMsg">
-        A project is the JSON the engine writes (the same shape as web/plan.js).
+
+      <div class="actions">
+        <button class="primary" id="loadBtn">Load .dreadrules</button>
+        <button id="playBtn">Play Scene</button>
+        <button id="playDayBtn">Play Day</button>
+        <button id="playNightBtn">Play Night</button>
+        <button id="resetBtn" class="danger">Reset Project</button>
       </div>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2>Preview</h2>
-      <button class="btn-primary" onclick="launch('night')">▶ Play Scene (Night)</button>
-      <div class="row">
-        <button class="btn-dark" onclick="launch('night')">Night mode</button>
-        <button class="btn-dark" onclick="launch('day')">Day mode</button>
-      </div>
-      <div class="info">Plays whatever is loaded above. Press the Back button to return here.</div>
-    </div>
+    <aside class="side">
+      <section class="card">
+        <h3>Current Scene</h3>
+        <div class="fact"><span>Loaded</span><strong id="loadedFact">No</strong></div>
+        <div class="fact"><span>Title</span><strong id="titleFact">Default scene</strong></div>
+        <div class="fact"><span>Rules</span><strong id="rulesFact">-</strong></div>
+        <div class="fact"><span>Duration</span><strong id="secondsFact">-</strong></div>
+        <div class="fact"><span>Set</span><strong id="setFact">-</strong></div>
+        <div class="fact"><span>Rule object</span><strong id="objectFact">-</strong></div>
+        <div class="fact"><span>Scene page</span><strong id="pageFact">index.html</strong></div>
+      </section>
 
-    <p id="statusMsg">Ready.</p>
-  </div>
+      <section class="card">
+        <h3>Status</h3>
+        <div class="status" id="statusBox">Ready. Load lunchlady.dreadrules, then press Play Scene.</div>
+      </section>
 
-  <script>
-    const sceneInfo = document.getElementById('sceneInfo');
-    const sourceTag = document.getElementById('sourceTag');
-    const fileMsg = document.getElementById('fileMsg');
-    const statusMsg = document.getElementById('statusMsg');
+      <section class="card">
+        <h3>Expected Lunch Lady Project</h3>
+        <div class="fact"><span>Scene page</span><strong>lunchlady.html</strong></div>
+        <div class="fact"><span>Rules</span><strong>7</strong></div>
+        <div class="fact"><span>Duration</span><strong>180 s</strong></div>
+        <div class="fact"><span>Format</span><strong>WebM</strong></div>
+      </section>
+    </aside>
+  </main>
 
-    function status(t){ statusMsg.textContent = t; }
+  <footer class="footer">
+    <span>Default stays sceneOnly: true · overlayText: false</span>
+    <span>Escape returns from scene to this menu</span>
+  </footer>
+</div>
 
-    function showLoaded(s){
-      sceneInfo.innerHTML =
-        '<b>' + s.title + '</b><br>' +
-        (s.set || 'scene') + ' · ' + s.rules + ' rules · ' +
-        (s.seconds || '?') + ' s · scene-only';
-      sourceTag.textContent = 'loaded project';
+<script>
+const el = {
+  desktopBadge: document.getElementById("desktopBadge"),
+  loadBtn: document.getElementById("loadBtn"),
+  playBtn: document.getElementById("playBtn"),
+  playDayBtn: document.getElementById("playDayBtn"),
+  playNightBtn: document.getElementById("playNightBtn"),
+  resetBtn: document.getElementById("resetBtn"),
+  loadedFact: document.getElementById("loadedFact"),
+  titleFact: document.getElementById("titleFact"),
+  rulesFact: document.getElementById("rulesFact"),
+  secondsFact: document.getElementById("secondsFact"),
+  setFact: document.getElementById("setFact"),
+  objectFact: document.getElementById("objectFact"),
+  pageFact: document.getElementById("pageFact"),
+  statusBox: document.getElementById("statusBox")
+};
+
+function status(message, kind) {
+  el.statusBox.className = "status" + (kind ? " " + kind : "");
+  el.statusBox.textContent = message;
+}
+
+function setFacts(project) {
+  if (!project || !project.loaded) {
+    el.loadedFact.textContent = "No";
+    el.titleFact.textContent = "Default scene";
+    el.rulesFact.textContent = "-";
+    el.secondsFact.textContent = "-";
+    el.setFact.textContent = "-";
+    el.objectFact.textContent = "-";
+    el.pageFact.textContent = "index.html";
+    return;
+  }
+
+  el.loadedFact.textContent = "Yes";
+  el.titleFact.textContent = project.title || "Untitled";
+  el.rulesFact.textContent = String(project.rules ?? "-");
+  el.secondsFact.textContent = project.seconds ? project.seconds + " s" : "-";
+  el.setFact.textContent = project.set || "-";
+  el.objectFact.textContent = project.object || "-";
+  el.pageFact.textContent = project.scenePage || "index.html";
+}
+
+async function refreshStatus() {
+  if (!window.DreadDesktop) {
+    el.desktopBadge.textContent = "Browser preview mode";
+    status("Desktop bridge was not found. Open this inside the Electron EXE.", "warn");
+    setFacts(null);
+    return;
+  }
+
+  el.desktopBadge.textContent = "Desktop bridge ready";
+
+  try {
+    const project = await window.DreadDesktop.projectStatus();
+    setFacts(project);
+
+    if (project && project.loaded) {
+      status(
+        "Loaded: " +
+        (project.title || "Untitled") +
+        " · " +
+        (project.rules || 0) +
+        " rules · " +
+        (project.seconds || 0) +
+        " s · page " +
+        (project.scenePage || "index.html"),
+        "ok"
+      );
+    } else {
+      status("Ready. Load lunchlady.dreadrules, then press Play Scene.");
+    }
+  } catch (err) {
+    status("Could not read project status: " + err.message, "bad");
+  }
+}
+
+async function loadProject() {
+  if (!window.DreadDesktop) {
+    status("Desktop bridge not available. Use the Electron EXE.", "bad");
+    return;
+  }
+
+  status("Choose a .dreadrules file…");
+
+  try {
+    const result = await window.DreadDesktop.loadProject();
+
+    if (!result || result.canceled) {
+      status("Load cancelled.");
+      return;
     }
 
-    function showBuiltIn(){
-      sceneInfo.innerHTML =
-        '<b>Built-in: Rules for the School TV</b><br>' +
-        'School hallway · 8 rules · 60 s · scene-only';
-      sourceTag.textContent = 'built-in plan.js';
+    if (!result.ok) {
+      status("Load failed: " + (result.error || "Unknown error"), "bad");
+      return;
     }
 
-    async function refreshStatus(){
-      if(!window.DreadDesktop) return;
-      const s = await window.DreadDesktop.projectStatus();
-      if(s && s.loaded){ showLoaded(s); } else { showBuiltIn(); }
-    }
+    await refreshStatus();
 
-    async function loadProject(){
-      if(!window.DreadDesktop){ fileMsg.textContent='Desktop bridge unavailable.'; return; }
-      status('Opening project…');
-      const r = await window.DreadDesktop.loadProject();
-      if(r.canceled){ status('Cancelled.'); return; }
-      if(!r.ok){ fileMsg.textContent='Could not load: ' + r.error; status('Load failed.'); return; }
-      showLoaded(r);
-      fileMsg.textContent = 'Loaded ' + r.name + '. Press Play to render it.';
-      status('Project loaded.');
-    }
+    status(
+      "Loaded " +
+      result.name +
+      " · opens " +
+      (result.scenePage || "index.html") +
+      " · " +
+      result.rules +
+      " rules · " +
+      result.seconds +
+      " s",
+      "ok"
+    );
+  } catch (err) {
+    status("Load failed: " + err.message, "bad");
+  }
+}
 
-    async function saveProject(){
-      if(!window.DreadDesktop) return;
-      const r = await window.DreadDesktop.saveProject();
-      if(r.canceled){ status('Cancelled.'); return; }
-      fileMsg.textContent = r.ok ? 'Saved to ' + r.path : 'Save failed: ' + r.error;
-    }
+async function resetProject() {
+  if (!window.DreadDesktop) {
+    status("Desktop bridge not available.", "bad");
+    return;
+  }
 
-    async function resetProject(){
-      if(!window.DreadDesktop) return;
-      await window.DreadDesktop.resetProject();
-      showBuiltIn();
-      fileMsg.textContent = 'Using the built-in scene.';
-      status('Reset to built-in.');
-    }
+  try {
+    await window.DreadDesktop.resetProject();
+    await refreshStatus();
+    status("Project reset. Play Scene will use index.html again.");
+  } catch (err) {
+    status("Reset failed: " + err.message, "bad");
+  }
+}
 
-    function launch(mode){
-      status('Loading scene (' + mode + ')…');
-      window.location.href = './index.html?story=dread&mode=' + mode + '&fromDesktop=1&t=' + Date.now();
-    }
+async function launch(mode) {
+  status("Loading scene…");
 
-    refreshStatus();
-  </script>
+  let page = "index.html";
+
+  if (window.DreadDesktop) {
+    try {
+      const project = await window.DreadDesktop.projectStatus();
+
+      if (project && project.loaded && project.scenePage) {
+        page = project.scenePage;
+      }
+    } catch {}
+  }
+
+  if (!/^[a-zA-Z0-9._-]+\.html$/.test(page)) {
+    page = "index.html";
+  }
+
+  const params = new URLSearchParams({
+    story: "dread",
+    mode: mode || "night",
+    fromDesktop: "1",
+    t: String(Date.now())
+  });
+
+  window.location.href = "./" + page + "?" + params.toString();
+}
+
+el.loadBtn.addEventListener("click", loadProject);
+el.resetBtn.addEventListener("click", resetProject);
+el.playBtn.addEventListener("click", () => launch("night"));
+el.playDayBtn.addEventListener("click", () => launch("day"));
+el.playNightBtn.addEventListener("click", () => launch("night"));
+
+refreshStatus();
+</script>
 </body>
 </html>
