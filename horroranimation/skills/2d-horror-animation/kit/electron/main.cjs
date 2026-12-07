@@ -137,9 +137,9 @@ async function createWindow() {
     }
   );
 
-  await win.loadURL(
-    `http://127.0.0.1:${port}/index.html?story=dread`
-  );
+await win.loadURL(
+  `http://127.0.0.1:${port}/desktop.html`
+);
 }
 
 app.whenReady().then(createWindow).catch((error) => {
