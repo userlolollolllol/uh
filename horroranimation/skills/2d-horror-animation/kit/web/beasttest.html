@@ -1,0 +1,13 @@
+<!doctype html><html><body style="margin:0;background:#cfd8d4"><div id=d></div>
+<script type=module>
+import {drawSprite} from './sprites.js'; import {BESTIARY,measure} from './beast.js';
+const q=new URLSearchParams(location.search), t=+q.get('t')||0; let n=q.get('n');
+const list=n==='all'?Object.keys(BESTIARY):n.startsWith('{')?[JSON.parse(n)]:n.split(',');
+const D=document.getElementById('d');
+for(const nm of list){const row=document.createElement('div');row.style.cssText='display:flex;border-bottom:2px solid #345';
+ for(const v of [0,45,90,135,180]){const cv=document.createElement('canvas');cv.width=600;cv.height=1000;cv.style.cssText='width:300px;height:500px';
+  try{drawSprite(cv,{sprite:'beast',beast:nm,view:v,t});}catch(e){console.error(nm,e.stack);}
+  row.appendChild(cv);}
+ const l=document.createElement('div');l.textContent=typeof nm==='string'?nm:'custom';l.style.cssText='position:absolute;font:20px sans-serif;margin:6px';row.prepend(l);D.appendChild(row);}
+window.done=1;
+</script></body></html>

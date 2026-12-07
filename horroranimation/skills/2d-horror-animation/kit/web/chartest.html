@@ -1,0 +1,17 @@
+<!doctype html><html><body style="margin:0;background:#cfd8d4"><canvas id=c width=2400 height=1000></canvas>
+<script type=module>
+import {drawChar} from './cast.js';
+const C=document.getElementById('c').getContext('2d');
+const specs=[
+ {outfit:'woodsman',expr:'neutral',facing:0.3,armL:'hang',armR:'hang',seed:3},
+ {outfit:'lifeguard',expr:'neutral',facing:0,armL:'hang',armR:'hang',seed:4},
+ {outfit:'dogwalker',expr:'neutral',facing:0,armL:'hang',armR:'hang',holdR:'leash',seed:5},
+ {outfit:'tess',expr:'neutral',facing:0,seed:3,armL:'hang',armR:'hang'},
+ {outfit:'mara',expr:'pained',armL:'hang',armR:'photo',holdR:'card',seed:5},
+ {outfit:'guest',shadow:true,expr:'neutral',seed:8,eyes:1,armL:'hang',armR:'hang'},
+ {outfit:'tess',expr:'nervous',armR:'cheek',armL:'hang',facing:-0.5,look:-0.8,seed:3},
+ {outfit:'tess',expr:'sadlook',armR:'reach',holdR:'flashlight',armL:'hang',seed:3},
+];
+specs.forEach((s,i)=>{const cv=document.createElement('canvas');cv.width=600;cv.height=1000;drawChar(cv,s);C.drawImage(cv,i*300,0,300,500);});
+window.done=1;
+</script></body></html>

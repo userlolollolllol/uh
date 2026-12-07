@@ -1,0 +1,9 @@
+{
+  "bg": "bg_A.jpg",
+  "out": "../out/thumbnail_A.jpg",
+  "top": 120,
+  "lines": [
+    { "text": "DON'T LOOK", "size": 170, "color": "#FFFFFF" },
+    { "text": "AT THE DOOR", "size": 170, "color": "#FFD21F" }
+  ]
+}

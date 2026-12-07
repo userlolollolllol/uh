@@ -1,0 +1,20 @@
+<!doctype html><html><body style="margin:0;background:#cfd8d4"><canvas id=c></canvas>
+<script type=module>
+// hair line-up: hairtest.html?styles=short,bob,braid&view=0&detail=0&col=%233a2418&frame=f   (heads only, cropped). view 0 front, 45, 90 side, 180 back. detail 0|1|2 = close-up level.
+import { drawChar } from './cast.js';
+import { HAIR_NAMES } from './hair.js';
+const q = new URLSearchParams(location.search), names = (q.get('styles') || HAIR_NAMES.join(',')).split(','), view = +(q.get('view') || 0), detail = +(q.get('detail') || 0), crop = q.get('crop') || 'head';
+const col = q.get('col'), frame = q.get('frame'), COLS = +(q.get('cols') || 8), CW = crop === 'body' ? 240 : 300, CH = crop === 'body' ? 400 : 330, ROWS = Math.ceil(names.length / COLS);
+const cv = document.getElementById('c'); cv.width = COLS * CW; cv.height = ROWS * CH; const C = cv.getContext('2d'); C.fillStyle = '#cfd8d4'; C.fillRect(0, 0, cv.width, cv.height);
+const SC = detail >= 2 ? 4 : 2;
+names.forEach((n, i) => {
+  const c = document.createElement('canvas'); c.width = 600 * SC / 2 * 1; c.height = 1000 * SC / 2;
+  const outfit = { frame: frame || undefined, top: 'cardigan', jacket: '#6a5a8a', shirt: '#f4f1ea', hairStyle: n, hair: col || (['wispy', 'balding', 'combover'].includes(n) ? '#d8d4d0' : '#3a2418'), skin: '#e8b890', hairStreak: q.get('streak') || undefined, hairAcc: q.get('acc') || undefined, hairTie: '#c24a5a', hatCol: '#4a7fb0', age: ['balding', 'combover', 'wispy'].includes(n) ? 'elder' : undefined };
+  drawChar(c, { outfit, expr: q.get('expr') || 'neutral', view, facing: view ? 0 : 0.0, armL: 'hang', armR: 'hang', seed: 3, detail });
+  const crownY = 975 - 118 * 7.2, sx = c.width / 600, x0 = 300 - 150, y0 = crownY - 60;
+  const [sw, sh] = crop === 'body' ? [240, 400] : [300, 330];
+  C.drawImage(c, (crop === 'body' ? 180 : x0) * sx, (crop === 'body' ? crownY - 70 : y0) * sx, (crop === 'body' ? 240 : 300) * sx, (crop === 'body' ? 400 : 330) * sx, (i % COLS) * CW, Math.floor(i / COLS) * CH, CW, CH);
+  C.fillStyle = '#000'; C.font = 'bold 16px sans-serif'; C.fillText(n, (i % COLS) * CW + 6, Math.floor(i / COLS) * CH + 18);
+});
+window.done = 1;
+</script></body></html>

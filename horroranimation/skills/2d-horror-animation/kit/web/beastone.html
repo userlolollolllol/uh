@@ -1,0 +1,8 @@
+<!doctype html><html><body style="margin:0;background:#1c2230"><canvas id=c width=2400 height=1000></canvas>
+<script type=module>
+import {drawSprite} from './sprites.js'; import './beast.js';
+const q=new URLSearchParams(location.search), C=document.getElementById('c').getContext('2d'), n=q.get('n'), views=(q.get('v')||'0,45,90').split(',').map(Number), t=+(q.get('t')||0), cy=+(q.get('cy')||0), zoom=+(q.get('z')||1);
+views.forEach((v,i)=>{const cv=document.createElement('canvas');cv.width=1200;cv.height=2000;drawSprite(cv,{sprite:'beast',beast:n.startsWith('{')?JSON.parse(n):n,view:v,t});
+ const sw=1200/zoom, sh=2000/zoom/2; C.drawImage(cv,(1200-sw)/2,cy,sw,sh,i*800,0,800,1000);});
+window.done=1;
+</script></body></html>

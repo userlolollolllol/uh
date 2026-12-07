@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><canvas id="c"></canvas><script type="module">
+// DreadRules rule-object painter proof sheet: dreadtest.html?kinds=tv,clipboard&dmg=0,0.5,1   (rows = kinds, columns = damage levels)
+import { paint, SIZES } from './dreadpaint.js';
+const q = new URLSearchParams(location.search), kinds = (q.get('kinds') || Object.keys(SIZES).join(',')).split(','), dmgs = (q.get('dmg') || '0,0.5,1').split(',').map(Number);
+const text = q.get('text') || 'If the TV turns on by itself, do not change the channel.', cw = 420, ch = 330, c = document.getElementById('c'); c.width = cw * dmgs.length; c.height = ch * kinds.length; const g = c.getContext('2d'); g.fillStyle = '#333'; g.fillRect(0, 0, c.width, c.height);
+kinds.forEach((k, r) => dmgs.forEach((d, i) => { const [W, H] = SIZES[k], o = document.createElement('canvas'); o.width = W; o.height = H; paint(k, o.getContext('2d'), W, H, { text, rules: ['Never look at the door.', 'If the bell rings, say nothing.'], dmg: d, corrupt: d > 0.9 ? 0.6 : 0, fear: 1 + Math.round(d * 9), seed: 4, f: 40 + i * 5, reflections: d > 0.5 ? 2 : 0, off: false, static: 0.1 + d * 0.5 }); const s = Math.min((cw - 10) / W, (ch - 10) / H); g.drawImage(o, 5 + i * cw, 5 + r * ch, W * s, H * s); g.fillStyle = '#fff'; g.font = '12px monospace'; g.fillText(`${k} dmg ${d}`, 8 + i * cw, 16 + r * ch); }));
+window.done = true;
+</script>

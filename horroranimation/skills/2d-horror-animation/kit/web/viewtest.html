@@ -1,0 +1,14 @@
+<!doctype html><html><body style="margin:0;background:#cfd8d4"><canvas id=c width=3000 height=1000></canvas>
+<script type=module>
+import {drawChar} from './cast.js'; import {drawSprite,SPRITES} from './sprites.js';
+const C=document.getElementById('c').getContext('2d'), q=new URLSearchParams(location.search), n=q.get('n')||'tess', sit=q.get('sit')==='1';
+const row=q.get('row');
+if(row){row.split(',').forEach((nm,i)=>{const cv=document.createElement('canvas');cv.width=600;cv.height=1000;drawChar(cv,{outfit:nm,expr:q.get('expr')||'neutral',armL:'hang',armR:nm==='grandpa'||nm==='grandma'?'hang':'hang',holdR:nm.startsWith('grand')?'cane':undefined,seed:3+i,sit,view:+(q.get('v')||0)});C.drawImage(cv,i*300,0,300,500);C.fillStyle='#222';C.font='18px sans-serif';C.fillText(nm,i*300+10,495);});window.done=1;}
+const views=row?[]:[[0,0],[45,0],[90,0],[135,0],[180,0],[45,1],[90,1],[135,1],[0,0]];
+views.forEach(([v,f],i)=>{const cv=document.createElement('canvas');cv.width=600;cv.height=1000;
+ if(n.startsWith('sprite:')) drawSprite(cv,{sprite:n.slice(7),view:v,vflip:!!f,roll:i*0.7});
+ else drawChar(cv,{outfit:n,expr:'neutral',armL:'hang',armR:sit?'seat':'hang',seed:3,view:v,vflip:!!f,sit});
+ C.drawImage(cv,i*300,0,300,500);
+ C.fillStyle='#222';C.font='18px sans-serif';C.fillText((f?'-':'')+v+'°',i*300+10,495);});
+window.done=1;
+</script></body></html>

@@ -1,0 +1,13 @@
+<!doctype html><html><body style="margin:0;background:#cfd8d4"><canvas id=c width=2400 height=620></canvas>
+<script type=module>
+import {drawChar} from './cast.js';
+const C=document.getElementById('c').getContext('2d');
+const specs=[
+ {outfit:'woodsman',expr:'neutral',facing:0},{outfit:'lifeguard',expr:'smile',facing:0},{outfit:'dogwalker',expr:'soft',facing:0},
+ {outfit:'tess',expr:'grin',facing:0},{outfit:'mara',expr:'nervous',facing:0},{outfit:'tess',expr:'shock',facing:0},
+ {outfit:'lifeguard',expr:'laugh',facing:0.4},{outfit:'woodsman',expr:'sad',facing:-0.4},
+];
+specs.forEach((s,i)=>{s.armL='hang';s.armR='hang';s.seed=3;const cv=document.createElement('canvas');cv.width=600;cv.height=1000;drawChar(cv,s);
+ C.drawImage(cv,205,95,190,230,(i%8)*300,0,300,363);});
+window.done=1;
+</script></body></html>

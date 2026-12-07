@@ -1,0 +1,13 @@
+<!doctype html><html><body style="margin:0;background:#cfd8d4"><canvas id=c width=2400 height=760></canvas>
+<script type=module>
+import {drawChar, OUT} from './cast.js';
+const C=document.getElementById('c').getContext('2d');
+const q=new URLSearchParams(location.search), names=(q.get('n')||'tess,mara,lifeguard,monster').split(',');
+const W=2400/names.length;
+C.fillStyle='#cfd8d4';C.fillRect(0,0,2400,760);
+names.forEach((n,i)=>{const cv=document.createElement('canvas');cv.width=1800;cv.height=3000;drawChar(cv,{outfit:n,expr:'neutral',seed:3,armL:'hang',armR:'hang'});
+  // crop around feet at 3x design scale: design x 150..450, y 850..1000
+  const sx=165*3,sw=270*3,sy=880*3,sh=105*3; C.drawImage(cv,sx,sy,sw,sh,i*W,0,W,W*sh/sw);
+});
+window.done=1;
+</script></body></html>
