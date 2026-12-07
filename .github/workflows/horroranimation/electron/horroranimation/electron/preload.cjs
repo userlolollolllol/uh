@@ -1,11 +1,14 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("DreadRulesDesktop", {
-  chooseExportFolder: () =>
-    ipcRenderer.invoke("dreadrules:choose-export-folder"),
+contextBridge.exposeInMainWorld("DreadDesktop", {
+  isDesktop: true,
 
-  saveFile: (payload) =>
-    ipcRenderer.invoke("dreadrules:save-file", payload),
+  saveFile: (name, data) =>
+    ipcRenderer.invoke("dr:save-file", { name, data }),
 
-  isDesktop: true
+  openFile: (filters) =>
+    ipcRenderer.invoke("dr:open-file", { filters }),
+
+  chooseFolder: () =>
+    ipcRenderer.invoke("dr:choose-folder")
 });
