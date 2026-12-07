@@ -1,0 +1,397 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>DreadRules Renderer</title>
+  <style>
+    :root {
+      --bg: #050914;
+      --panel: #0b1220;
+      --panel2: #111b2e;
+      --text: #e9eefc;
+      --muted: #8d9ab8;
+      --accent: #8b5cf6;
+      --accent2: #38bdf8;
+      --danger: #ef4444;
+      --line: rgba(255,255,255,.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      height: 100vh;
+    }
+
+    .side {
+      background: linear-gradient(180deg, #0b1220, #070b14);
+      border-right: 1px solid var(--line);
+      padding: 18px;
+      overflow: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      background: radial-gradient(circle at 30% 20%, #a78bfa, #4c1d95 70%);
+      box-shadow: 0 0 30px rgba(139,92,246,.35);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.1;
+    }
+
+    .sub {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .card {
+      background: rgba(255,255,255,.045);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #c7d2fe;
+    }
+
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin: 6px 0;
+      color: white;
+      background: #1f2a44;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    button:hover {
+      background: #2b3a5f;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #5b21b6);
+    }
+
+    button.blue {
+      background: linear-gradient(135deg, var(--accent2), #0369a1);
+    }
+
+    button.red {
+      background: linear-gradient(135deg, var(--danger), #7f1d1d);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      margin: 8px 0 0;
+    }
+
+    .main {
+      display: grid;
+      grid-template-rows: 46px 1fr;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #070b14;
+      border-bottom: 1px solid var(--line);
+      padding: 0 14px;
+    }
+
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill {
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: rgba(56,189,248,.12);
+      color: #bae6fd;
+      border: 1px solid rgba(56,189,248,.25);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .stage {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(59,130,246,.16), transparent 35%),
+        #000;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #000;
+    }
+
+    .overlay {
+      pointer-events: none;
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0,0,0,.55);
+      border: 1px solid rgba(255,255,255,.12);
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
+    .small-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+
+      .side {
+        max-height: 270px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <div class="logo">DR</div>
+        <div>
+          <h1>DreadRules Renderer</h1>
+          <div class="sub">Portable desktop preview</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Scene</h2>
+        <button class="primary" onclick="loadDread()">Load DreadRules Scene</button>
+        <button onclick="reloadScene()">Reload Scene</button>
+        <div class="small-row">
+          <button onclick="setMode('night')">Night</button>
+          <button onclick="setMode('day')">Day</button>
+        </div>
+        <p class="hint">
+          This opens the existing scene-only DreadRules renderer inside the EXE.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Files</h2>
+        <button class="blue" onclick="openProject()">Open Project File</button>
+        <button onclick="chooseFolder()">Choose Export Folder</button>
+        <p class="hint" id="fileStatus">
+          Desktop file buttons are connected through Electron.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Export</h2>
+        <button onclick="saveSnapshot()">Save Canvas Snapshot</button>
+        <button class="red" onclick="notReady()">Video Export Not Wired Yet</button>
+        <p class="hint">
+          This wrapper proves the EXE UI and renderer load. Full MP4/WebM export comes after the scene preview is confirmed.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Status</h2>
+        <p class="hint" id="statusText">
+          Starting desktop shell...
+        </p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="top">
+        <div class="status" id="topStatus">Renderer loading...</div>
+        <div class="pill">sceneOnly: true</div>
+      </div>
+
+      <section class="stage">
+        <iframe id="view" src="./index.html?story=dread"></iframe>
+        <div class="overlay">
+          If the scene is black, wait 5 seconds or click Reload Scene.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const view = document.getElementById("view");
+    const topStatus = document.getElementById("topStatus");
+    const statusText = document.getElementById("statusText");
+    const fileStatus = document.getElementById("fileStatus");
+
+    function setStatus(text) {
+      topStatus.textContent = text;
+      statusText.textContent = text;
+    }
+
+    view.addEventListener("load", () => {
+      setStatus("DreadRules scene iframe loaded.");
+      setTimeout(() => {
+        try {
+          if (view.contentWindow && view.contentWindow.ready) {
+            setStatus("Renderer ready.");
+          } else {
+            setStatus("Scene loaded, waiting for renderer ready flag.");
+          }
+        } catch (error) {
+          setStatus("Scene loaded.");
+        }
+      }, 500);
+    });
+
+    function loadDread() {
+      view.src = "./index.html?story=dread&t=" + Date.now();
+      setStatus("Loading DreadRules scene...");
+    }
+
+    function reloadScene() {
+      view.contentWindow.location.reload();
+      setStatus("Reloading scene...");
+    }
+
+    function setMode(mode) {
+      view.src = "./index.html?story=dread&mode=" + mode + "&t=" + Date.now();
+      setStatus("Loading " + mode + " mode...");
+    }
+
+    async function openProject() {
+      if (!window.DreadDesktop) {
+        fileStatus.textContent = "Desktop bridge not available.";
+        return;
+      }
+
+      const file = await window.DreadDesktop.openFile([
+        {
+          name: "DreadRules Project",
+          extensions: ["json", "dreadrules"]
+        },
+        {
+          name: "All files",
+          extensions: ["*"]
+        }
+      ]);
+
+      if (!file) {
+        fileStatus.textContent = "No file selected.";
+        return;
+      }
+
+      fileStatus.textContent = "Opened: " + file.name;
+    }
+
+    async function chooseFolder() {
+      if (!window.DreadDesktop) {
+        fileStatus.textContent = "Desktop bridge not available.";
+        return;
+      }
+
+      const folder = await window.DreadDesktop.chooseFolder();
+      fileStatus.textContent = folder ? "Export folder: " + folder : "No folder selected.";
+    }
+
+    async function saveSnapshot() {
+      try {
+        const canvas = view.contentWindow.document.querySelector("canvas");
+
+        if (!canvas) {
+          setStatus("No canvas found yet.");
+          return;
+        }
+
+        const blob = await new Promise((resolve) =>
+          canvas.toBlob(resolve, "image/png")
+        );
+
+        const bytes = Array.from(new Uint8Array(await blob.arrayBuffer()));
+
+        if (window.DreadDesktop) {
+          await window.DreadDesktop.saveFile("dreadrules-snapshot.png", bytes);
+          setStatus("Snapshot save dialog opened.");
+        } else {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "dreadrules-snapshot.png";
+          a.click();
+          setStatus("Snapshot downloaded.");
+        }
+      } catch (error) {
+        setStatus("Snapshot failed: " + error.message);
+      }
+    }
+
+    function notReady() {
+      setStatus("Video export is not wired in this shell yet. First confirm the scene preview loads.");
+    }
+
+    setStatus("Desktop UI ready.");
+  </script>
+</body>
+</html>
