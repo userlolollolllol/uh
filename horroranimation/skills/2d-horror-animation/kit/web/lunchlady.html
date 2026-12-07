@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>If the Lunch Lady Doesn't Serve Food, DON'T EAT</title>
+<style>
+  :root{--bg:#0b0707;--panel:rgba(18,14,13,.88);--line:rgba(255,255,255,.16);--text:#f4ece8;--muted:#a99b94;--hot:#ff7643}
+  *{box-sizing:border-box}
+  body{margin:0;background:#050505;color:var(--text);font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+  #stage{display:block;width:auto;height:100vh;max-width:100vw;max-height:100vh;margin:0 auto;background:#000}
+  .ui{position:fixed;left:12px;right:12px;bottom:12px;z-index:10;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 18px 60px rgba(0,0,0,.48);backdrop-filter:blur(14px)}
+  button{height:34px;border:1px solid rgba(255,255,255,.24);border-radius:9px;background:rgba(255,255,255,.08);color:var(--text);font-weight:800;cursor:pointer}
+  button.primary{background:var(--hot);border-color:var(--hot);color:#180c08}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input[type=range]{width:100%;accent-color:var(--hot)}
+  .meta{font-family:Consolas,"Courier New",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+  .top{position:fixed;left:12px;top:12px;z-index:10;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);backdrop-filter:blur(14px)}
+  .title{font-weight:900;font-size:13px}.sub{font-size:11px;color:var(--muted);margin-top:2px}
+  @media(max-width:760px){.ui{grid-template-columns:1fr}.meta{text-align:center}.top{right:12px}}
+</style>
+</head>
+<body>
+<canvas id="stage" width="1080" height="1920"></canvas>
+
+<div class="top">
+  <div class="title">If the Lunch Lady Doesn't Serve Food, DON'T EAT</div>
+  <div class="sub">scene-only · phone rules · painterly/toon · 3:00 WebM</div>
+</div>
+
+<div class="ui">
+  <div style="display:flex;gap:8px">
+    <button id="play" class="primary">Pause</button>
+    <button id="voice">Voiceover</button>
+    <button id="restart">Restart</button>
+  </div>
+  <input id="scrub" type="range" min="0" max="5400" value="0">
+  <div style="display:flex;gap:8px;align-items:center">
+    <div class="meta" id="meta">00:00 / 03:00 · frame 0</div>
+    <button id="export">Render WebM</button>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const W = 1080;
+const H = 1920;
+const FPS = 30;
+const DURATION = 180;
+const N = FPS * DURATION;
+
+window.fps = FPS;
+window.N = N;
+window.PLAN = {
+  title: "If the Lunch Lady Doesn't Serve Food, DON'T EAT",
+  mode: "scene_only",
+  sceneOnly: true,
+  overlayText: false,
+  durationSeconds: DURATION,
+  fps: FPS,
+  N,
+  ruleObject: "phone",
+  ruleObjects: ["phone"],
+  setting: "spacious daytime school cafeteria",
+  output: { width: W, height: H, format: "webm" }
+};
+
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d", { alpha:false, desynchronized:true });
+
+const ui = {
+  play: document.getElementById("play"),
+  voice: document.getElementById("voice"),
+  restart: document.getElementById("restart"),
+  scrub: document.getElementById("scrub"),
+  meta: document.getElementById("meta"),
+  export: document.getElementById("export")
+};
+
+const rules = [
+  "IF THE LUNCH LADY DOESN'T SERVE FOOD, DON'T EAT. YOU'RE NOT THE ONE WHO'S EATING TODAY.",
+  "KEEP THIS PHONE FACE-UP. IF THE WRITING STOPS, DO NOT LOOK TOWARD THE KITCHEN.",
+  "WHEN THE BELL RINGS TWICE, STAY SEATED UNTIL THE RED LIGHT ABOVE THE SERVING LINE TURNS OFF.",
+  "IF YOUR TRAY COMES BACK FULL, PUSH IT UNDER THE TABLE. DO NOT TOUCH WHAT IS MOVING BENEATH THE FOOD.",
+  "IF THE PHONE WRITES YOUR NAME, USE THE DISH RETURN. THE CAFETERIA DOORS WILL TAKE YOU BACK TO YOUR TABLE.",
+  "IN THE KITCHEN, IF THE FREEZER KNOCKS THREE TIMES, DO NOT KNOCK BACK.",
+  "RUN OUTSIDE. DO NOT LOOK BACK UNTIL EVERY POLICE LIGHT IS BLUE. IF ONE LIGHT IS STILL RED, IT FOLLOWED YOU OUT."
+];
+
+const narration = [
+  [0, "It was a normal school lunch. The cafeteria was loud, the kitchen was busy, and sunlight covered the tables by the windows."],
+  [11, "Then the lunch lady looked toward your table. The serving spoon fell from the counter. She disappeared into the kitchen without serving a single tray."],
+  [22, "That was when a video began playing on your phone. You did not open it. You could not close it."],
+  [31, "The first message typed itself across the screen. If the lunch lady doesn't serve food, don't eat. You're not the one who's eating today."],
+  [44, "The serving hatch slammed shut. Every conversation in the cafeteria stopped at once."],
+  [52, "The phone continued. Keep this phone face-up. If the writing stops, do not look toward the kitchen."],
+  [63, "The screen went black. Something passed behind the kitchen window. When the writing returned, the shadow was gone."],
+  [74, "The school bell rang once. Then twice. Stay seated until the red light above the serving line turns off."],
+  [86, "But the table began moving. It scraped across the floor, carrying everything toward the serving hatch. You ran."],
+  [101, "Your empty tray followed you. It slid between the cafeteria tables and stopped in front of the doors. It was no longer empty."],
+  [116, "The food rose. Then fell. It was breathing."],
+  [123, "Your name appeared on the phone. Once. Twice. Then over and over until it covered the screen."],
+  [135, "Use the dish return. The cafeteria doors will take you back to your table."],
+  [145, "Beyond the dish return was the school kitchen. The ovens were still on. Pots moved on their hooks."],
+  [156, "A long wet trail crossed the floor and ended at the walk-in freezer."],
+  [163, "If the freezer knocks three times, do not knock back. Knock. Knock. Knock."],
+  [169, "The service door locked. There was only one way to open it. You knocked back."],
+  [174, "Run outside. Do not look back until every police light is blue. If one light is still red, it followed you out."],
+  [179, "Student released. Cafeteria still hungry."]
+];
+
+const state = {
+  frame: 0,
+  playing: true,
+  lastTime: performance.now(),
+  speaking: false,
+  recording: false
+};
+
+const P = {
+  ink:"#09090b", outline:"#171212",
+  sky:"#91cff0", sky2:"#d8f4ff",
+  wall:"#f2dfb6", wall2:"#d8c49d",
+  floor:"#c99062", floor2:"#ad7451",
+  table:"#e1b56f", tableDark:"#9d6644",
+  metal:"#c7d1d1", steel:"#8da1a5",
+  red:"#bd1e2d", red2:"#ff313a",
+  blue:"#2e75d7", policeBlue:"#1c8dff",
+  green:"#5d8b62",
+  black:"#050505", white:"#fff2cf",
+  phone:"#101218", screen:"#eaf5e8",
+  blood:"#7a1017", shadow:"rgba(0,0,0,.38)"
+};
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function ease(t){t=clamp(t,0,1);return t*t*(3-2*t);}
+function sec(f){return f/FPS;}
+function between(s,a,b){return clamp((s-a)/(b-a),0,1);}
+function hash(n){const x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.floor(x);}
+function rnd(seed,a,b){return lerp(a,b,hash(seed));}
+
+function fill(c){ctx.fillStyle=c;ctx.fillRect(0,0,W,H);}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+function strokeRect(x,y,w,h,c,l=6){ctx.strokeStyle=c;ctx.lineWidth=l;ctx.strokeRect(x,y,w,h);}
+function line(x1,y1,x2,y2,c,l=5){ctx.strokeStyle=c;ctx.lineWidth=l;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function text(t,x,y,size,c,align="left",font="Arial"){ctx.fillStyle=c;ctx.font=`900 ${size}px ${font}`;ctx.textAlign=align;ctx.textBaseline="top";ctx.fillText(t,x,y);}
+function glow(x,y,r,c,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,"rgba(0,0,0,0)");ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.globalAlpha=1;}
+function poly(points,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill();}
+
+function wrapWords(str,maxChars){
+  const words=String(str).toUpperCase().split(/\s+/);
+  const lines=[]; let line="";
+  for(const w of words){
+    const n=line?line+" "+w:w;
+    if(n.length>maxChars && line){lines.push(line);line=w;} else line=n;
+  }
+  if(line)lines.push(line);
+  return lines;
+}
+
+function currentRuleIndex(s){
+  if(s < 30) return -1;
+  if(s < 52) return 0;
+  if(s < 73) return 1;
+  if(s < 96) return 2;
+  if(s < 122) return 3;
+  if(s < 145) return 4;
+  if(s < 170) return 5;
+  return 6;
+}
+
+function typedRuleText(ruleIndex, s){
+  if(ruleIndex < 0) return "";
+  const starts = [30,52,74,101,123,156,174];
+  const speed = [34,32,30,29,35,30,38][ruleIndex];
+  const raw = rules[ruleIndex];
+  const count = Math.floor(Math.max(0, s - starts[ruleIndex]) * speed);
+  return raw.slice(0, clamp(count,0,raw.length));
+}
+
+function locationForTime(s){
+  if(s < 118) return "cafeteria";
+  if(s < 145) return "cafeteria-loop";
+  if(s < 174) return "kitchen";
+  if(s < 180) return "escape";
+  return "escape";
+}
+
+function horrorAmount(s){
+  return Math.max(
+    between(s,55,90)*0.25,
+    between(s,75,125)*0.55,
+    between(s,145,172)*0.9,
+    between(s,172,180)
+  );
+}
+
+function redAmount(s){
+  return clamp(between(s,72,100)*0.35 + between(s,145,172)*0.65 + between(s,172,176)*0.5,0,1);
+}
+
+function drawBackgroundSky(s){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,P.sky2);g.addColorStop(0.55,P.sky);g.addColorStop(1,"#b8e9bd");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<7;i++){
+    const x=80+i*150+rnd(i, -24,24);
+    const y=520+rnd(i+9,-25,35);
+    rect(x,y,36,220,"#7b5b38");
+    for(let j=0;j<5;j++) glow(x+18+rnd(i*10+j,-55,55),y-25+rnd(j, -25,45),90,"#3e9157",0.55);
+  }
+}
+
+function drawWindows(){
+  for(let i=0;i<3;i++){
+    const x=110+i*285;
+    rect(x,155,210,270,"#c3f0ff");
+    strokeRect(x,155,210,270,"#7e918b",7);
+    line(x+105,155,x+105,425,"#7e918b",5);
+    line(x,285,x+210,285,"#7e918b",5);
+  }
+}
+
+function drawTables(s){
+  const move = ease(between(s,82,96));
+  for(let row=0;row<4;row++){
+    const y=720+row*225 + move*row*25;
+    const scale=1-row*.08;
+    for(let col=0;col<2;col++){
+      const x=175+col*520 + move*90;
+      drawTable(x,y,scale,row,col,s);
+    }
+  }
+}
+
+function drawTable(cx,cy,scale,row,col,s){
+  const w=300*scale,h=92*scale;
+  rect(cx-w/2,cy-h/2,w,h,P.table);
+  strokeRect(cx-w/2,cy-h/2,w,h,P.outline,7);
+  rect(cx-w/2+20,cy+h/2,w-40,18*scale,P.tableDark);
+  rect(cx-w/2-54,cy-18*scale,48*scale,36*scale,"#d5a15f");
+  rect(cx+w/2+8,cy-18*scale,48*scale,36*scale,"#d5a15f");
+  if(row===0 && col===0) {
+    drawTray(cx-65,cy-11,1,s);
+    drawPhone(cx+60,cy-38,1,s);
+  }
+}
+
+function drawTray(x,y,scale,s){
+  rect(x,y,128*scale,72*scale,"#d9e1dd");
+  strokeRect(x,y,128*scale,72*scale,"#7d8a86",5*scale);
+  const breathe = Math.sin(s*5)*between(s,98,124)*10;
+  rect(x+18,y+18-breathe,92,32+breathe*2, s>100 ? "#bf7b4a" : "#f1c96e");
+  if(s>106){
+    glow(x+64,y+36,90,"rgba(120,16,23,1)",0.2);
+    rect(x+42,y+30,42,8,P.blood);
+  }
+}
+
+function drawServingLine(s){
+  const red=redAmount(s);
+  rect(70,480,940,175,"#b6c0be");
+  rect(70,610,940,120,"#7e8c8c");
+  strokeRect(70,480,940,250,P.outline,8);
+  for(let i=0;i<4;i++){
+    rect(125+i*210,515,150,55, i===0 && s>16 ? "#4b4c4a" : "#d2a74f");
+    strokeRect(125+i*210,515,150,55,"#5d5a52",5);
+    rect(128+i*210,490,144,18, red>.1 ? P.red2 : "#ffe69a");
+  }
+  const hatchY = lerp(430,620,ease(between(s,18,44)));
+  rect(260,360,560,20,"#7d8584");
+  rect(260,360,560,hatchY-360,"#4b5557");
+  strokeRect(260,360,560,270,P.outline,8);
+  if(s<16) {
+    rect(640,520,115,16,"#dfdfdb");
+    line(734,528,790,505,"#dfdfdb",9);
+  } else {
+    rect(630,595,145,18,"#dfdfdb");
+    line(630,594,610,625,"#dfdfdb",9);
+  }
+  if(red>0){
+    glow(540,610,900,"rgba(255,0,0,1)",red*.25);
+  }
+}
+
+function drawCafeteria(s){
+  drawBackgroundSky(s);
+  rect(0,0,W,H,"rgba(255,244,203,.18)");
+  rect(0,95,W,520,P.wall);
+  drawWindows();
+  rect(0,600,W,1320,P.floor);
+  for(let y=620;y<H;y+=115) line(0,y,W,y,"rgba(120,70,45,.18)",4);
+  for(let x=-180;x<W+200;x+=180) line(x,600,x+260,H,"rgba(120,70,45,.15)",4);
+  drawServingLine(s);
+  drawTables(s);
+  drawPostersAndSigns(s);
+  drawCafeteriaLoopDoors(s);
+  drawRedWash(s);
+}
+
+function drawPostersAndSigns(s){
+  rect(65,180,128,155,"#f7d985");strokeRect(65,180,128,155,"#8a7442",5);text("BE KIND",129,218,24,"#546e41","center");
+  rect(882,180,128,155,"#9ad2ef");strokeRect(882,180,128,155,"#4b758a",5);text("LUNCH",946,218,24,"#31586d","center");
+  rect(430,115,220,70,"#f5f0da");strokeRect(430,115,220,70,"#4e4e49",5);text("CAFETERIA",540,133,28,"#3e3e3e","center");
+  if(s>74){rect(435,116,210,68,P.red);text("STAY SEATED",540,133,26,P.white,"center");}
+}
+
+function drawCafeteriaLoopDoors(s){
+  if(s<118) return;
+  const pulse=Math.sin(s*10)*5;
+  rect(785,865,205,470,"#5d4a38");strokeRect(785,865,205,470,P.outline,8);
+  rect(805,910,165,135,"#e4f6ff");strokeRect(805,910,165,135,"#2e4b55",5);
+  text("EXIT",888,820+pulse,35,P.red2,"center");
+  if(s>127){
+    rect(814,930,148,95,"#e6c175");
+    text("SAME",888,944,25,P.blood,"center");
+    text("TABLE",888,978,25,P.blood,"center");
+  }
+}
+
+function drawPhone(x,y,scale,s,forcedRule=-2){
+  const r = forcedRule === -2 ? currentRuleIndex(s) : forcedRule;
+  const corruption = clamp((r+1)/7 + between(s,86,174)*0.35,0,1);
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(Math.sin(s*2.4)*0.01*corruption);
+  rect(0,0,185*scale,315*scale,P.phone);
+  strokeRect(0,0,185*scale,315*scale,"#010101",8*scale);
+  rect(14*scale,22*scale,157*scale,260*scale,P.screen);
+  if(r>=0){
+    const screenFlicker = hash(Math.floor(s*12)) < corruption*0.12;
+    if(screenFlicker) rect(14*scale,22*scale,157*scale,260*scale,"#111");
+    else {
+      const msg=typedRuleText(r,s);
+      const lines=wrapWords(msg, r>4 ? 13 : 16).slice(0,12);
+      ctx.fillStyle = r>=5 ? P.blood : "#111b16";
+      ctx.font = `${r>=5 ? "900" : "800"} ${11*scale}px Courier New`;
+      ctx.textAlign="left";
+      ctx.textBaseline="top";
+      lines.forEach((ln,i)=>{
+        const jitter = corruption*hash(i+s)*5;
+        ctx.fillText(ln, 23*scale+jitter, (35+i*18)*scale);
+      });
+      if(r===4 && s>124){
+        ctx.fillStyle=P.blood;
+        for(let i=0;i<5;i++) ctx.fillText("YOUR NAME", 34*scale+hash(i)*40, (180+i*15)*scale);
+      }
+    }
+  }
+  rect(76*scale,292*scale,34*scale,7*scale,"#34373d");
+  ctx.restore();
+}
+
+function drawRedWash(s){
+  const r=redAmount(s);
+  if(r>0){
+    ctx.globalCompositeOperation="multiply";
+    rect(0,0,W,H,`rgba(255,20,20,${r*.16})`);
+    ctx.globalCompositeOperation="source-over";
+    glow(W/2,500,1000,"rgba(255,0,0,1)",r*.18);
+  }
+}
+
+function drawKitchen(s){
+  const red=redAmount(s);
+  rect(0,0,W,H, red>.5 ? "#2a0d0e" : "#dfe7de");
+  rect(0,0,W,460, red>.5 ? "#531317" : "#d6ded4");
+  rect(0,460,W,1460, red>.5 ? "#3b1516" : "#bfc
