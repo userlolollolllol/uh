@@ -1,125 +1,240 @@
-// DREADRULES SETS (v0.14): spacious 3D places built for scene-only rules horror. Same API as world.js: build() once, applyWorld(w, f) per frame.
-// Every set has: a long dark "threat zone", practical lights that can die far -> near, 1-4 rule objects (dread.js) with camera anchors,
-// and things that visibly change as fear rises (lockers click open, doors move, lights die). The set kinds: school, clinic, office, motel, custom.
-import { THREE, scene, grp, noNd, glowM, rig } from './engine.js';
+// Data-driven DreadRules set builder.
+// Reads PLAN room/lights/props/rule objects. No per-story repo edits needed.
+
+import { THREE, scene, grp, rig } from './engine.js';
 import * as D from './dress.js';
 import * as P from './props.js';
-import * as P2 from './props2.js';
-import * as K from './scenekit.js';
 import { ruleObject, OBJECT_KINDS } from './dread.js';
-import { clamp, lerp } from './dreadcore.js';
-import PLAN from './plan.js';
-const { C, box, cyl, plane, surface } = D;
+import { clamp } from './dreadcore.js';
+import RAW_PLAN from './plan.js';
+import { normalisePlan, A } from './runtimeplan.js';
+
+const PLAN = normalisePlan(RAW_PLAN);
+const { C, box, cyl } = D;
 const PI = Math.PI;
 
-export const refs = { objs: {}, lockers: [], doors: [], lightMeshes: [] };
-// ------------------------------------------------------------------------------------------------------------------ data per set (static: story reads it without building)
-/** a camera anchor: pos, look, fov (+roll). `mid`/`close` = [start, end] of a slow push-in. */
-const A = (pos, look, fov, roll = 0) => ({ pos, look, fov, roll });
-export const DATA = {
-  school: {
-    place: 'school hallway', kind: 'hallway', hallway: { x0: -1.6, x1: 1.6, z0: -19, z1: 2.6, h: 3.0 }, theme: 'school',
-    lights: ['hl0', 'hl1', 'hl2', 'hl3', 'hl4', 'hl5'],                                                  // far -> near
-    objects: {   // wall objects stand off the wall by their bracket depth; inner wall faces are at x = +-1.52
-      tv: { p: [0.95, 2.05, -3.0], ry: -PI / 2, w: 0.84, mid: [A([-1.4, 1.6, 1.2], [0.9, 2.0, -3.0], 42), A([-1.3, 1.65, 0.2], [0.9, 2.0, -3.0], 38)], close: [A([-1.35, 1.95, -1.9], [0.95, 2.05, -3.0], 34), A([-1.2, 2.0, -2.4], [0.95, 2.05, -3.0], 31)] },
-      chalkboard: { p: [-1.5, 1.55, -1.8], ry: PI / 2, w: 1.7, mid: [A([1.3, 1.5, 1.2], [-1.5, 1.55, -1.8], 46), A([1.2, 1.5, 0.8], [-1.5, 1.55, -1.8], 42)], close: [A([1.2, 1.55, -0.4], [-1.5, 1.55, -1.8], 36), A([1.0, 1.55, -0.8], [-1.5, 1.55, -1.8], 32)] },
-      intercom: { p: [1.5, 2.5, -8.0], ry: -PI / 2, w: 0.36, mid: [A([-1.2, 1.9, -5.0], [1.5, 2.4, -8.0], 38), A([-1.1, 2.0, -5.4], [1.5, 2.4, -8.0], 34)], close: [A([-0.9, 2.3, -6.4], [1.5, 2.42, -8.0], 22), A([-0.7, 2.35, -6.8], [1.5, 2.42, -8.0], 18)] },
-      clipboard: { p: [-1.5, 1.5, -5.0], ry: PI / 2, w: 0.4, mid: [A([1.0, 1.5, -3.2], [-1.5, 1.5, -5.0], 36), A([0.8, 1.5, -3.6], [-1.5, 1.5, -5.0], 32)], close: [A([0.2, 1.5, -4.3], [-1.5, 1.5, -5.0], 28), A([-0.1, 1.5, -4.6], [-1.5, 1.5, -5.0], 24)] },
-    },
-    cams: {
-      establish: [A([-0.7, 1.55, 2.3], [0.1, 1.5, -18], 55), A([-0.55, 1.5, 1.4], [0.1, 1.5, -18], 52)],
-      wide: [[A([-1.2, 2.4, 2.2], [0.5, 1.0, -10], 56), A([-1.0, 2.35, 1.6], [0.4, 1.0, -10], 54)], [A([-1.2, 1.1, 1.8], [0.2, 1.4, -12], 58), A([-1.1, 1.15, 1.2], [0.2, 1.4, -12], 55)]],
-      far: [A([0.0, 1.5, -2.8], [0.0, 1.4, -19], 48), A([0.0, 1.5, -4.2], [0.0, 1.4, -19], 44)],
-      sec: [A([-1.45, 2.85, 2.3], [0.3, 0.6, -9], 60), A([-1.45, 2.85, 2.3], [0.5, 0.7, -9.5], 60)],
-      imp: [A([-0.6, 2.3, -1.2], [0.95, 2.05, -3.0], 50, 180), A([-0.9, 2.2, -2.0], [0.95, 2.05, -3.0], 38, 180)],
-    },
-    threat: [[0.15, -17.5], [0.15, -14.5], [0.1, -11.5], [0.1, -8.8], [0.05, -6.4], [0.0, -4.6]],
-  },
-};
+export const refs = { objs: {}, lockers: [], doors: [], lightMeshes: [], props: [] };
 
-// ------------------------------------------------------------------------------------------------------------------ generic sets (clinic, office, motel, custom): one room + a dark far corner, rule objects on the north wall
-const GEN = {
-  clinic: { place: 'waiting room after closing', theme: 'hospital', kind: 'ward', b: { x0: -3.5, x1: 3.5, z0: -9, z1: 0, h: 2.7 } },
-  office: { place: 'office floor at night', theme: 'office', kind: 'openoffice', b: { x0: -5, x1: 5, z0: -13, z1: 1, h: 2.8 } },
-  motel: { place: 'motel room', theme: 'motel', kind: 'bedroom', b: { x0: -2.4, x1: 2.4, z0: -5.6, z1: 0, h: 2.5 } },
-  custom: { place: 'empty house at night', theme: PLAN.theme || 'house', kind: null, b: { x0: -3, x1: 3, z0: -7.6, z1: 0, h: 2.6 } },
-};
-const OBJ_W = { tv: 0.84, clipboard: 0.4, chalkboard: 1.4, intercom: 0.36, mirror: 0.62, doornote: 0.26, monitor: 0.44, printer: 0.34 };
-const OBJ_Y = { tv: 1.95, clipboard: 1.4, chalkboard: 1.65, intercom: 2.3, mirror: 1.5, doornote: 0, monitor: 0.76, printer: 0.76 };   // doornote: door base; monitor/printer stand on a table (top 0.76)
-const fovFor = (width, d) => 2 * Math.atan(width / (2 * 0.5625 * d)) * 180 / PI;
-function genData(key) {
-  const g = GEN[key], b = g.b, cx = (b.x0 + b.x1) / 2, kinds = PLAN.ruleObjects, n = kinds.length, objects = {};
-  kinds.forEach((k, i) => {
-    const w = OBJ_W[k], x = n === 1 ? cx : lerp(b.x0 + 1.3, b.x1 - 1.3, i / (n - 1)), y = OBJ_Y[k], depth = k === 'tv' ? 0.75 : k === 'doornote' ? 0.09 : k === 'monitor' ? 0.35 : k === 'printer' ? 0.3 : 0.05, p = [x, y, b.z0 + 0.08 + depth], cy = k === 'doornote' ? 1.45 : k === 'monitor' ? 1.05 : k === 'printer' ? 1.0 : y;
-    const dMid = Math.min(w * 5.4 + 1.0, b.z1 - 0.5 - p[2]), dCl = Math.max(1.0, dMid * 0.5), look = [x, cy, p[2]], at = (d, dx = 0.5) => [clamp(x + dx, b.x0 + 0.4, b.x1 - 0.4), 1.55, p[2] + d];
-    objects[k] = { p, ry: 0, w, table: y === 0.76, mid: [A(at(dMid), look, fovFor(w * 2.4, dMid)), A(at(dMid * 0.86), look, fovFor(w * 2.2, dMid * 0.86))], close: [A(at(dCl, 0.25), look, fovFor(w * 1.25, dCl)), A(at(dCl * 0.82, 0.1), look, fovFor(w * 1.1, dCl * 0.82))] };
-  });
-  const mainO = objects[kinds[0]], far = [b.x0 + 0.5, b.z0 + 0.5], L0 = [cx, 1.3, b.z0 + 1.0];
-  return { place: g.place, kind: g.kind, theme: g.theme, bounds: b, lights: ['hl0', 'hl1', 'hl2'], objects,
-    cams: { establish: [A([b.x1 - 0.5, 1.6, b.z1 - 0.35], [b.x0 + 1.0, 1.1, b.z0 + 0.6], 62), A([b.x1 - 0.7, 1.58, b.z1 - 0.8], [b.x0 + 1.0, 1.1, b.z0 + 0.6], 58)],
-      wide: [[A([b.x0 + 0.5, 2.0, b.z1 - 0.35], [b.x1 - 1.2, 1.0, b.z0 + 1.5], 62), A([b.x0 + 0.7, 2.0, b.z1 - 0.8], [b.x1 - 1.2, 1.0, b.z0 + 1.5], 58)], [A([b.x1 - 0.5, 1.2, b.z1 - 0.4], [b.x0 + 0.8, 1.2, b.z0 + 1.5], 64), A([b.x1 - 0.8, 1.2, b.z1 - 0.9], [b.x0 + 0.8, 1.2, b.z0 + 1.5], 60)]],
-      far: [A([b.x1 - 0.8, 1.45, b.z1 - 0.5], [b.x0 + 0.5, 1.3, b.z0 + 0.4], 56), A([b.x1 - 1.2, 1.45, b.z1 - 1.0], [b.x0 + 0.5, 1.3, b.z0 + 0.4], 50)],
-      sec: [A([b.x1 - 0.3, b.h - 0.25, b.z1 - 0.3], [cx - 1, 0.2, b.z0 + 2.5], 70), A([b.x1 - 0.3, b.h - 0.25, b.z1 - 0.3], [cx - 1.4, 0.2, b.z0 + 2.7], 70)],
-      imp: [A([mainO.p[0] + 0.5, Math.min(mainO.p[1] + 1.0, b.h - 0.2), mainO.p[2] + 1.8], mainO.p, 52, 180), A([mainO.p[0] + 0.2, Math.min(mainO.p[1] + 0.8, b.h - 0.2), mainO.p[2] + 1.3], mainO.p, 40, 180)] },
-    threat: Array.from({ length: 6 }, (_, i) => [lerp(b.x0 + 0.8, cx - 0.6, i / 5), lerp(b.z0 + 0.8, b.z1 - 2.2, Math.pow(i / 5, 1.2))]) };
-}
-for (const k of Object.keys(GEN)) DATA[k] = genData(k);
-export const SET = DATA[PLAN.set] || DATA.school;
-
-// ------------------------------------------------------------------------------------------------------------------ school hallway
-function lockerBank({ x, z0, n, face, seed = 1, color = '#44564f' }) {        // face = +1 (front looks +x, wall on the west) | -1
-  const body = D.surface('metal', { color, seed, rust: 0.25 }), inner = C('#07090a'), out = [];
-  for (let i = 0; i < n; i++) {
-    const z = z0 + i * 0.31, g = grp(x, 0, z, scene, 'locker'); g.rotation.y = face > 0 ? PI / 2 : -PI / 2;
-    box(0.3, 1.9, 0.44, inner, 0, 1.0, -0.12, g, 1, false); box(0.3, 0.06, 0.45, C('#101214'), 0, 0.03, -0.12, g, 1, false); box(0.31, 0.04, 0.46, C('#1a1d1f'), 0, 1.96, -0.12, g, 1, false);
-    const piv = grp(-0.15, 0, 0.1, g); const leaf = box(0.3, 1.88, 0.022, body, 0.15, 1.0, 0.0, piv, 1); leaf.userData.noNd = false;
-    for (const y of [1.72, 1.78, 1.84]) box(0.18, 0.012, 0.006, C('#050607'), 0.15, y, 0.014, piv, 1, false);
-    box(0.03, 0.12, 0.02, C('#a8a8a0'), 0.25, 1.2, 0.02, piv, 1, false); box(0.06, 0.03, 0.004, C('#d8d0a8'), 0.15, 1.45, 0.013, piv, 1, false);
-    for (const y of [0.18, 0.28]) box(0.16, 0.01, 0.006, C('#050607'), 0.15, y, 0.014, piv, 1, false);
-    out.push(piv);
+function fallbackSurface(name, color, seed = 1) {
+  try {
+    return D.surface(name, { color, seed, grime: 0.7 });
+  } catch {
+    return C(color);
   }
-  return out;
-}
-function buildSchool() {
-  const H = SET.hallway, ids = SET.lights, floor = D.surface('terrazzo', { color: '#a8a290', seed: 5 }), wallIn = D.surface('paintedbrick', { color: '#b6b8a4', seed: 7, grime: 0.9 }), wallB = D.surface('cinderblock', { color: '#9ea090', seed: 9 });
-  D.room({ ...H, kind: 'hallway', name: 'school hallway', floorMat: floor, wallIn, wallOut: wallB, base: '#26342f', crown: '#6a7068', rail: null,
-    sides: { w: { openings: [{ at: H.z1 + 10.8, w: 1.0, h: 2.1 }, { at: H.z1 + 3.6, w: 1.0, h: 2.1 }] }, e: { openings: [{ at: 7.0, w: 1.0, h: 2.1 }, { at: 18.2, w: 1.0, h: 2.1 }] }, n: { openings: [{ at: 1.6, w: 1.5, h: 2.1 }] } } });
-  // doors: two classroom doors on the west, two on the east, a double exit door at the far end (the dark zone)
-  for (const [x, z, ry] of [[-1.6, -10.8, PI / 2], [-1.6, -3.6, PI / 2], [1.6, -12.0, -PI / 2], [1.6, -0.8, -PI / 2]]) { const d = D.door({ p: [x, 0, z], ry, w: 1.0, h: 2.1, color: '#5a4a38', kind: 'plain', number: Math.round(100 + Math.abs(z) * 3), hinge: 'L', open: 0, side: 1 }); refs.doors.push({ g: d, z, x }); }
-  D.door({ p: [0.0, 0, H.z0], ry: 0, w: 1.5, h: 2.1, color: '#3a3a3a', kind: 'steel', frame: '#222', side: 1 }); P.exitSign({ p: [0, 2.55, H.z0 + 0.12], ry: 0 });
-  // lockers west (front +x) and east (front -x); the three that click open are tracked
-  const W1 = lockerBank({ x: -1.6 + 0.07, z0: -16.4, n: 12, face: 1, seed: 1 }), W2 = lockerBank({ x: -1.6 + 0.07, z0: -9.9, n: 17 - 12 + 4, face: 1, seed: 2, color: '#3e5048' }), E1 = lockerBank({ x: 1.6 - 0.07, z0: -17.2, n: 14, face: -1, seed: 3, color: '#4a4f5a' }), E2 = lockerBank({ x: 1.6 - 0.07, z0: -10.9, n: 5, face: -1, seed: 4, color: '#4a4f5a' });
-  refs.lockers = [W1[4], E1[8], W2[2], E1[3], W1[9], E2[2]];
-  // ceiling tubes far -> near (rig lights drive the flicker / lights-out sequence)
-  [-15.5, -12.2, -8.8, -5.4, -2.0, 1.3].forEach((z, i) => D.ceilingLight({ p: [0, 0, z], id: ids[i], y: H.h, kind: 'tube', w: 1.3, color: '#cfe8d0', i: 3.2, dist: 7.5, poolR: 1.7, poolOp: 0.35 }));
-  // the rule objects
-  for (const kind of PLAN.ruleObjects) { const o = SET.objects[kind]; if (o) refs.objs[kind] = ruleObject(kind, { p: o.p, ry: o.ry, w: o.w, id: 'obj_' + kind, seed: 3 + OBJECT_KINDS.indexOf(kind) }); }
-  // dressing: clock, notices, extinguisher, bins, bench, signs, a wet floor, papers, scuffs, stains (never an empty wall)
-  P.wallClock({ p: [-1.51, 2.45, -7.2], ry: PI / 2 }); P.extinguisher({ p: [1.42, 0, -6.0], ry: -PI / 2 }); P.bin({ p: [1.3, 0, -1.2] }); P.bin({ p: [-1.35, 0, -12.4] }); P.bench({ p: [1.2, 0, -8.6], ry: -PI / 2 }); P.wetFloorSign({ p: [-0.2, 0, -0.2] });
-  P.corkboard({ p: [1.51, 1.5, -6.9], ry: -PI / 2 }); P.corkboard({ p: [-1.51, 1.5, -13.6], ry: PI / 2 }); P.framedPrint({ p: [1.51, 1.7, -0.8], ry: -PI / 2 }); P.framedPrint({ p: [-1.51, 1.7, 0.2], ry: PI / 2 });
-  D.decal('paper', { pos: [-1.515, 1.2, -2.4], face: 'x+', size: [0.22, 0.3], text: 'NO RUNNING', seed: 3 }); D.decal('paper', { pos: [1.515, 1.3, -10.3], face: 'x-', size: [0.22, 0.3], text: 'DETENTION 3:30', seed: 5 });
-  for (const [x, z, k] of [[-1.55, -8.4, 'stain'], [1.57, -14, 'peel'], [-1.55, -15, 'crack'], [1.57, -9, 'scuffs'], [-1.55, -1.0, 'smudge'], [1.57, -5.0, 'crack']]) D.decal(k, { pos: [x < 0 ? -1.515 : 1.515, 1.1 + 0.4 * Math.sin(z), z], face: x < 0 ? 'x+' : 'x-', size: [0.7, 0.8], seed: Math.round(Math.abs(z)), op: 0.8 });
-  D.dirtyFloor({ x0: -1.4, x1: 1.4, z0: -18, z1: 2, n: 22, seed: 4 }); D.dirtyCeiling({ x0: -1.4, x1: 1.4, z0: -18, z1: 2, y: H.h, n: 8, seed: 3 });
-  D.decal('puddle', { pos: [0.4, 0.014, -2.6], face: 'y+', size: [1.1, 1.0], seed: 3, op: 0.9 }); D.decal('paperpile', { pos: [-0.9, 0.012, -6.5], face: 'y+', size: [0.9, 0.7], seed: 2 }); D.decal('footprints', { pos: [0.1, 0.012, -9.0], face: 'y+', size: [0.45, 1.6], seed: 5, op: 0.8 });
-  scene.fog = new THREE.Fog(0x0a0e12, 6, 30);
 }
 
-
-function buildGeneric() {
-  const b = SET.bounds, cx = (b.x0 + b.x1) / 2, r = K.themedRoom({ theme: SET.theme, ...b, kind: SET.kind, name: SET.place, mood: 'worn', seed: 3, dirt: 1.1, lightId: null });
-  [b.z0 + 1.2, (b.z0 + b.z1) / 2, b.z1 - 1.2].forEach((z, i) => D.ceilingLight({ p: [cx + (i === 1 ? 0.6 : -0.4), 0, z], id: SET.lights[i], y: b.h, kind: 'tube', w: 1.1, color: '#d8f0e0', i: 3.4, dist: 8, poolR: 1.6, poolOp: 0.33 }));
-  for (const kind of PLAN.ruleObjects) { const o = SET.objects[kind]; if (!o) continue; if (o.table) { const tb = box(0.9, 0.04, 0.6, C('#3a2c20'), o.p[0], 0.74, o.p[2] - (kind === 'printer' ? 0.0 : 0.05), scene, 1); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, 0.72, 0.05, C('#2a2018'), o.p[0] + sx * 0.4, 0.36, o.p[2] + sz * 0.25, scene, 1, false); }
-    refs.objs[kind] = ruleObject(kind, { p: o.table ? [o.p[0], 0.76, o.p[2]] : o.p, ry: o.ry, w: o.w, id: 'obj_' + kind, seed: 3 + OBJECT_KINDS.indexOf(kind) }); }
-  D.decal('stain', { pos: [b.x1 - 0.2, 1.0, b.z0 + 0.09], face: 'z+', size: [0.8, 0.9], seed: 4, op: 0.7 }); D.decal('puddle', { pos: [cx, 0.014, b.z0 + 2.2], face: 'y+', size: [1.1, 1.0], seed: 2, op: 0.8 }); D.decal('footprints', { pos: [cx - 0.5, 0.012, (b.z0 + b.z1) / 2], face: 'y+', size: [0.45, 1.6], seed: 5, op: 0.8 });
-  scene.fog = new THREE.Fog(0x0a0e12, 5, 24);
+function roomBounds() {
+  return PLAN.room || PLAN.bounds || { x0: -4, x1: 4, z0: -12, z1: 2, h: 3 };
 }
-const BUILDERS = { school: buildSchool, clinic: buildGeneric, office: buildGeneric, motel: buildGeneric, custom: buildGeneric };
-export function build() { (BUILDERS[PLAN.set] || buildGeneric)(); }
 
-/** world state from dreadstory.worldAt(f): { objects:{kind:state}, env:{lightsOut, lockers (count open), doors (0..1)} } */
+function buildRoom() {
+  const R = roomBounds();
+  const floor = fallbackSurface('terrazzo', R.floor || '#a8a290', 5);
+  const wallIn = fallbackSurface('paintedbrick', R.wall || '#b6b8a4', 7);
+  const wallOut = fallbackSurface('cinderblock', '#9ea090', 9);
+
+  D.room({
+    ...R,
+    kind: R.kind || PLAN.set || 'generic',
+    name: R.name || PLAN.place || 'DreadRules room',
+    floorMat: floor,
+    wallIn,
+    wallOut,
+    base: R.base || '#26342f',
+    crown: R.crown || '#6a7068',
+    rail: null,
+    sides: buildSides(R),
+  });
+}
+
+function buildSides(R) {
+  if (R.sides) return R.sides;
+  const sides = {};
+  const openings = Array.isArray(R.openings) ? R.openings : [];
+  const windows = Array.isArray(R.windows) ? R.windows : [];
+
+  for (const o of openings) {
+    const side = o.side || o.face || 'n';
+    sides[side] ||= {};
+    sides[side].openings ||= [];
+    sides[side].openings.push({
+      at: o.at ?? o.z ?? o.x ?? 0,
+      w: o.w ?? o.width ?? 1.1,
+      h: o.h ?? o.height ?? 2.1,
+      y: o.y,
+    });
+  }
+
+  for (const w of windows) {
+    const side = w.side || w.face || 'w';
+    sides[side] ||= {};
+    sides[side].windows ||= [];
+    sides[side].windows.push({
+      at: w.at ?? w.z ?? w.x ?? 0,
+      w: w.w ?? w.width ?? 1.4,
+      h: w.h ?? w.height ?? 1.2,
+      sill: w.sill ?? 1.2,
+    });
+  }
+
+  return sides;
+}
+
+function buildLights() {
+  const R = roomBounds();
+  const defs = PLAN.lightDefs || [];
+  defs.forEach((l, i) => {
+    if (D.ceilingLight) {
+      D.ceilingLight({
+        p: l.p || [0, 0, R.z0 + 1 + i * 2],
+        id: l.id,
+        y: l.y ?? R.h,
+        kind: l.kind || 'tube',
+        w: l.w ?? 1.3,
+        color: l.color || '#cfe8d0',
+        i: l.i ?? 3,
+        dist: l.dist ?? 7,
+        poolR: l.poolR ?? 1.7,
+        poolOp: l.poolOp ?? 0.32,
+      });
+    } else {
+      rig.add(l.id, { pos: [l.p?.[0] || 0, R.h - 0.2, l.p?.[2] || 0], color: l.color || '#cfe8d0', dist: l.dist ?? 7, i: l.i ?? 3 });
+    }
+  });
+}
+
+function buildPrimitive(p, index) {
+  const type = p.type || p.kind || 'box';
+  const pos = p.p || p.pos || [0, 0, 0];
+  const color = p.color || p.material || '#777';
+  const mat = C(color);
+  let m = null;
+
+  if (type === 'box' || type === 'cube' || type === 'counter' || type === 'table') {
+    m = box(p.w ?? p.size?.[0] ?? 1, p.h ?? p.size?.[1] ?? 1, p.d ?? p.size?.[2] ?? 1, mat, pos[0], pos[1], pos[2], scene, 1, p.nd ?? true);
+  } else if (type === 'cyl' || type === 'cylinder' || type === 'pipe') {
+    m = cyl(p.r ?? 0.08, p.r2 ?? p.r ?? 0.08, p.h ?? 1, mat, pos[0], pos[1], pos[2], scene, p.seg ?? 12, p.nd ?? true);
+  } else if (type === 'decal' && D.decal) {
+    m = D.decal(p.decal || 'paper', { pos, face: p.face || 'z+', size: p.size || [0.4, 0.4], text: p.text || '', seed: p.seed || index, op: p.op ?? 0.85 });
+  } else if (P[type]) {
+    try {
+      m = P[type]({ p: pos, ry: p.ry || 0, ...(p.options || {}) });
+    } catch {
+      m = box(p.w ?? 0.5, p.h ?? 0.5, p.d ?? 0.5, mat, pos[0], pos[1], pos[2], scene, 1);
+    }
+  } else {
+    m = box(p.w ?? 0.5, p.h ?? 0.5, p.d ?? 0.5, mat, pos[0], pos[1], pos[2], scene, 1);
+  }
+
+  if (m) {
+    m.name = p.id || `prop_${index}`;
+    if (p.ry) m.rotation.y = p.ry;
+    if (p.rx) m.rotation.x = p.rx;
+    if (p.rz) m.rotation.z = p.rz;
+    refs.props.push(m);
+  }
+}
+
+function buildDefaultFurniture() {
+  const R = roomBounds();
+  const kind = String(PLAN.set || PLAN.setting || '').toLowerCase();
+
+  if (/cafeteria|lunch|school-caf/.test(kind)) {
+    const tb = fallbackSurface('wood', '#d9b36d', 4);
+    box(5.8, 0.92, 0.72, C('#9aa6a4'), 0, 0.46, R.z0 + 0.5, scene, 1);
+    box(5.8, 0.06, 0.78, C('#7e8c8c'), 0, 0.96, R.z0 + 0.5, scene, 1, false);
+
+    for (let r = 0; r < 4; r++) {
+      const z = R.z1 - 2.2 - r * 2.8;
+      for (const cx of [-1.7, 1.7]) {
+        const g = grp(cx, 0, z, scene, 'runtime_table');
+        box(2.6, 0.08, 0.8, tb, 0, 0.74, 0, g, 1);
+        for (const s of [-1, 1]) box(2.6, 0.06, 0.28, tb, 0, 0.45, s * 0.62, g, 1, false);
+      }
+    }
+    box(0.34, 0.03, 0.24, C('#d9e1dd'), -0.1, 0.81, R.z1 - 2.05, scene, 1, false);
+    box(0.24, 0.02, 0.1, C('#f1c96e'), -0.1, 0.84, R.z1 - 2.05, scene, 1, false);
+    return;
+  }
+
+  if (/office/.test(kind)) {
+    for (let i = 0; i < 6; i++) {
+      const x = i % 2 ? 1.7 : -1.7, z = R.z1 - 2.2 - Math.floor(i / 2) * 3.2;
+      box(1.4, 0.08, 0.75, C('#6f6150'), x, 0.74, z, scene, 1);
+      box(0.45, 0.8, 0.45, C('#24262a'), x, 0.4, z + 0.65, scene, 1);
+    }
+    return;
+  }
+
+  if (/clinic|hospital|doctor/.test(kind)) {
+    for (let i = 0; i < 4; i++) box(0.8, 0.75, 0.75, C('#6c777a'), -2.2 + i * 1.45, 0.38, R.z1 - 1.7, scene, 1);
+    box(2.2, 0.08, 0.75, C('#aeb8b5'), 0, 0.72, R.z0 + 1.3, scene, 1);
+    return;
+  }
+
+  // generic dressing
+  box(2.2, 0.08, 0.75, C('#6f6150'), 0, 0.74, R.z1 - 2.2, scene, 1);
+  box(0.5, 0.85, 0.5, C('#24262a'), -1.2, 0.42, R.z1 - 1.6, scene, 1);
+}
+
+function buildRuleObjects() {
+  const defs = PLAN.ruleObjectDefs || [];
+  for (const def of defs) {
+    refs.objs[def.kind] = ruleObject(def.kind, {
+      p: def.p || def.pos || [0, 1.5, -2],
+      ry: def.ry || 0,
+      w: def.w || null,
+      id: 'obj_' + def.kind,
+      seed: 3 + Math.max(0, OBJECT_KINDS.indexOf(def.kind)),
+      def,
+    });
+  }
+}
+
+function buildDecalsAndGrime() {
+  const R = roomBounds();
+  if (D.dirtyFloor) D.dirtyFloor({ x0: R.x0 + 0.2, x1: R.x1 - 0.2, z0: R.z0 + 0.2, z1: R.z1 - 0.2, n: 24, seed: PLAN.seed || 4 });
+  if (D.dirtyCeiling) D.dirtyCeiling({ x0: R.x0 + 0.2, x1: R.x1 - 0.2, z0: R.z0 + 0.2, z1: R.z1 - 0.2, y: R.h, n: 8, seed: PLAN.seed || 3 });
+}
+
+export const SET = {
+  place: PLAN.place,
+  kind: PLAN.set,
+  theme: PLAN.theme,
+  room: roomBounds(),
+  bounds: roomBounds(),
+  hallway: roomBounds(),
+  lights: PLAN.lights || (PLAN.lightDefs || []).map((l) => l.id),
+  objects: PLAN.objects || Object.fromEntries((PLAN.ruleObjectDefs || []).map((o) => [o.kind, o])),
+  cams: PLAN.cams || PLAN.cameras,
+  threat: PLAN.threat || [],
+};
+
+export const DATA = { [PLAN.set || 'runtime']: SET };
+
+export function build() {
+  buildRoom();
+  buildDefaultFurniture();
+  (PLAN.props3d || []).forEach(buildPrimitive);
+  buildLights();
+  buildDecalsAndGrime();
+  buildRuleObjects();
+}
+
 export function applyWorld(w, f) {
   if (!w) return;
-  for (const [kind, o] of Object.entries(refs.objs)) { const st = w.objects?.[kind]; if (st) o.userData.setState({ ...st, f }); }
-  const n = w.env?.lockers ?? 0; refs.lockers.forEach((piv, i) => { piv.rotation.y = -clamp(n - i) * (i % 2 ? 1.25 : 0.9); });   // fear 3.6, 4.6, 5.6 ...: the next locker clicks open
-  refs.doors.forEach((d, i) => { const piv = d.g.userData.pivot; if (piv) piv.rotation.y = (w.env?.doors ?? 0) * (i === 1 ? 0.32 : i === 2 ? 0.18 : 0); });   // a classroom door drifts ajar
+  for (const [k, st] of Object.entries(w.objects || {})) {
+    const o = refs.objs[k];
+    if (o?.userData?.setState) o.userData.setState({ ...st, f });
+  }
+
+  const fear = w.env?.fear ?? 1;
+  const lightDeath = clamp((fear - 4.5) / 4.8);
+  const ids = SET.lights || [];
+  ids.forEach((id, i) => {
+    const on = lightDeath > (i + 0.5) / Math.max(1, ids.length) ? 0 : 1;
+    if (rig.fx) rig.fx[id] = on;
+  });
 }
+
+export { PLAN };
