@@ -1,207 +1,1302 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DreadRules Renderer</title>
-<style>
-  :root{--bg:#080606;--line:rgba(255,255,255,.14);--text:#f5ece7;--muted:#ad9d96;--hot:#ff7643;--ok:#5ee38c}
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 8%,rgba(255,118,67,.12),transparent 28%),linear-gradient(180deg,#120c0b 0,#050404 100%);color:var(--text);font-family:Arial,Helvetica,sans-serif;overflow:hidden}
-  .hide{display:none !important}
+  <meta charset="utf-8">
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,maximum-scale=1"
+  >
+  <title>DreadRules Renderer</title>
 
-  /* MENU */
-  .shell{min-height:100vh;display:grid;grid-template-rows:auto 1fr;padding:24px;gap:18px}
-  .top{display:flex;justify-content:space-between;align-items:center;gap:16px}
-  .brand{display:flex;align-items:center;gap:12px}
-  .mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--hot),#7d171f);position:relative}
-  .mark:after{content:"";position:absolute;inset:10px;border:2px solid rgba(0,0,0,.45);border-radius:8px}
-  h1{margin:0;font-size:18px;letter-spacing:.08em;text-transform:uppercase}
-  .sub{margin-top:3px;font-size:12px;color:var(--muted);font-family:Consolas,monospace}
-  .badge{padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.05);color:var(--muted);font:700 12px Consolas,monospace}
-  .main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);gap:18px;min-height:0}
-  @media(max-width:900px){body{overflow:auto}.main{grid-template-columns:1fr}}
-  .hero,.card{border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,rgba(32,23,22,.92),rgba(12,9,9,.92))}
-  .hero{padding:26px;display:flex;flex-direction:column;justify-content:center;gap:18px}
-  .hero h2{margin:0;font-size:clamp(32px,5vw,62px);line-height:.95;letter-spacing:-.04em}
-  .hero p{margin:0;max-width:640px;color:var(--muted);font-size:15px;line-height:1.55}
-  .actions{display:flex;flex-wrap:wrap;gap:10px}
-  button{height:42px;padding:0 16px;border:1px solid rgba(255,255,255,.2);border-radius:11px;background:rgba(255,255,255,.07);color:var(--text);font-weight:900;font-size:13px;cursor:pointer}
-  button:hover{background:rgba(255,255,255,.13)}
-  button.primary{background:var(--hot);border-color:var(--hot);color:#1b0c07}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  .side{display:grid;gap:14px;align-content:start}
-  .card{padding:18px}
-  .card h3{margin:0 0 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-  .fact{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);color:var(--muted);font-size:13px}
-  .fact:last-child{border-bottom:0}
-  .fact strong{color:var(--text);text-align:right}
-  .status{padding:13px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(255,255,255,.05);color:var(--muted);font-size:13px;line-height:1.4}
-  .ok{color:var(--ok)}.bad{color:#ff8c8c}.warn{color:#ffd174}
+  <style>
+    :root {
+      --background: #070505;
+      --panel: #15100f;
+      --panel-light: #211816;
+      --border: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --text: #f6eeea;
+      --muted: #ae9d96;
+      --orange: #ff7643;
+      --orange-dark: #8d2d18;
+      --green: #67e891;
+      --yellow: #ffd475;
+      --red: #ff777f;
+      --shadow: rgba(0, 0, 0, 0.48);
+    }
 
-  /* PLAYER */
-  #player{position:fixed;inset:0;background:#000;z-index:50}
-  #stage{display:block;width:auto;height:100vh;max-width:100vw;max-height:100vh;margin:0 auto;background:#000}
-  .bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;background:rgba(18,14,13,.9);backdrop-filter:blur(12px)}
-  .bar .grp{display:flex;gap:8px}
-  .bar button{height:34px;padding:0 13px}
-  input[type=range]{width:100%;accent-color:var(--hot)}
-  .meta{font:12px Consolas,monospace;color:var(--muted);white-space:nowrap}
-  .ptitle{position:fixed;left:12px;top:12px;z-index:60;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(18,14,13,.9);font-size:12px;font-weight:800}
-  @media(max-width:760px){.bar{grid-template-columns:1fr}.meta{text-align:center}}
-</style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-width: 320px;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--background);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    button {
+      appearance: none;
+      min-height: 44px;
+      padding: 0 17px;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font: 800 13px Arial, Helvetica, sans-serif;
+      cursor: pointer;
+      transition:
+        background 140ms ease,
+        border-color 140ms ease,
+        transform 140ms ease,
+        opacity 140ms ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.36);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(255, 118, 67, 0.38);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: wait;
+      transform: none;
+    }
+
+    .primary {
+      border-color: var(--orange);
+      background: var(--orange);
+      color: #210d07;
+    }
+
+    .primary:hover {
+      border-color: #ff916a;
+      background: #ff916a;
+    }
+
+    .danger {
+      border-color: rgba(255, 93, 104, 0.56);
+      color: #ffc5c9;
+    }
+
+    .application {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(
+          circle at 13% 8%,
+          rgba(255, 118, 67, 0.14),
+          transparent 31%
+        ),
+        radial-gradient(
+          circle at 86% 18%,
+          rgba(80, 126, 255, 0.08),
+          transparent 28%
+        ),
+        linear-gradient(180deg, #140d0c 0%, #050404 100%);
+    }
+
+    /* MENU */
+
+    .menu-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 18px;
+      padding: 24px;
+      overflow: auto;
+    }
+
+    .menu-screen.hidden {
+      display: none;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      position: relative;
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      overflow: hidden;
+      border-radius: 13px;
+      background:
+        linear-gradient(135deg, var(--orange), #7d151e);
+      box-shadow: 0 14px 42px rgba(255, 118, 67, 0.23);
+    }
+
+    .brand-mark::before {
+      position: absolute;
+      inset: 9px;
+      border: 2px solid rgba(20, 5, 3, 0.65);
+      border-radius: 8px;
+      content: "";
+    }
+
+    .brand-mark::after {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 20px;
+      height: 3px;
+      background: rgba(20, 5, 3, 0.72);
+      content: "";
+    }
+
+    .brand-copy {
+      min-width: 0;
+    }
+
+    .brand-copy h1 {
+      margin: 0;
+      overflow: hidden;
+      font-size: 18px;
+      letter-spacing: 0.09em;
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .brand-copy p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font: 12px Consolas, "Courier New", monospace;
+    }
+
+    .bridge-badge {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font: 700 12px Consolas, "Courier New", monospace;
+    }
+
+    .menu-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(310px, 0.62fr);
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .hero,
+    .card {
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(
+          180deg,
+          rgba(34, 24, 22, 0.95),
+          rgba(13, 9, 9, 0.95)
+        );
+      box-shadow: 0 25px 80px var(--shadow);
+    }
+
+    .hero {
+      position: relative;
+      min-height: 540px;
+      overflow: hidden;
+      border-radius: 23px;
+    }
+
+    .hero-background {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .hero-background::before {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px
+        ),
+        linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px
+        );
+      background-size: 44px 44px;
+      content: "";
+    }
+
+    .cafeteria-wall {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      bottom: 8%;
+      height: 51%;
+      border: 5px solid rgba(11, 8, 7, 0.78);
+      background: #d7bd87;
+      transform: perspective(800px) rotateX(2deg);
+      opacity: 0.55;
+    }
+
+    .cafeteria-window {
+      position: absolute;
+      top: 18%;
+      width: 22%;
+      height: 26%;
+      border: 5px solid #536366;
+      background:
+        linear-gradient(180deg, #aaddf4, #dff4e0);
+    }
+
+    .cafeteria-window::before,
+    .cafeteria-window::after {
+      position: absolute;
+      background: #536366;
+      content: "";
+    }
+
+    .cafeteria-window::before {
+      left: 48%;
+      top: 0;
+      width: 4px;
+      height: 100%;
+    }
+
+    .cafeteria-window::after {
+      left: 0;
+      right: 0;
+      top: 48%;
+      height: 4px;
+    }
+
+    .window-one {
+      left: 11%;
+    }
+
+    .window-two {
+      left: 39%;
+    }
+
+    .window-three {
+      right: 11%;
+    }
+
+    .serving-counter {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      bottom: 23%;
+      height: 14%;
+      border: 5px solid #15100f;
+      background:
+        linear-gradient(180deg, #b9c4c3 0 44%, #788887 45% 100%);
+      box-shadow: 0 20px 0 rgba(36, 23, 19, 0.2);
+    }
+
+    .phone-shape {
+      position: absolute;
+      left: 56%;
+      bottom: 10%;
+      width: 64px;
+      height: 108px;
+      border: 6px solid #030303;
+      border-radius: 11px;
+      background: #12151a;
+      transform: rotate(-7deg);
+      box-shadow: 0 18px 30px rgba(0, 0, 0, 0.44);
+    }
+
+    .phone-shape::before {
+      position: absolute;
+      inset: 12px 7px 13px;
+      padding-top: 18px;
+      background: #eaf5e8;
+      color: #18251b;
+      content: "RULE 01";
+      font: 900 8px Consolas, "Courier New", monospace;
+      text-align: center;
+    }
+
+    .red-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(
+          circle at 52% 57%,
+          rgba(255, 19, 31, 0.34),
+          transparent 51%
+        );
+      animation: red-pulse 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes red-pulse {
+      from {
+        opacity: 0.13;
+      }
+
+      to {
+        opacity: 0.74;
+      }
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      min-height: 540px;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 30px;
+    }
+
+    .eyebrow {
+      margin-bottom: 13px;
+      color: #ffc3aa;
+      font: 800 12px Consolas, "Courier New", monospace;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .hero h2 {
+      max-width: 850px;
+      margin: 0;
+      font-size: clamp(39px, 5.4vw, 76px);
+      line-height: 0.94;
+      letter-spacing: -0.055em;
+      text-wrap: balance;
+    }
+
+    .hero-description {
+      max-width: 660px;
+      margin: 18px 0 0;
+      color: #c8b9b2;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 28px;
+    }
+
+    .side-column {
+      display: grid;
+      align-content: start;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .card {
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .card h3 {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .fact {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .fact:last-child {
+      border-bottom: 0;
+    }
+
+    .fact strong {
+      max-width: 62%;
+      overflow: hidden;
+      color: var(--text);
+      text-align: right;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-box {
+      min-height: 48px;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .status-box.success {
+      color: var(--green);
+    }
+
+    .status-box.warning {
+      color: var(--yellow);
+    }
+
+    .status-box.error {
+      color: var(--red);
+    }
+
+    .menu-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      color: var(--muted);
+      font: 12px Consolas, "Courier New", monospace;
+    }
+
+    /* PLAYER */
+
+    .player-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      background: #000;
+    }
+
+    .player-screen.visible {
+      display: block;
+    }
+
+    .scene-frame {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #000;
+    }
+
+    .player-topbar {
+      position: fixed;
+      z-index: 30;
+      left: 12px;
+      right: 12px;
+      top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .player-label {
+      max-width: min(720px, 70vw);
+      overflow: hidden;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: rgba(16, 11, 10, 0.88);
+      color: var(--text);
+      font: 800 12px Arial, Helvetica, sans-serif;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      backdrop-filter: blur(10px);
+    }
+
+    .player-controls {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .player-controls button {
+      min-height: 38px;
+      background: rgba(16, 11, 10, 0.9);
+      backdrop-filter: blur(10px);
+    }
+
+    .loading-cover {
+      position: absolute;
+      z-index: 25;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(
+          circle at center,
+          rgba(120, 20, 25, 0.22),
+          transparent 45%
+        ),
+        #050303;
+      transition: opacity 180ms ease;
+    }
+
+    .loading-cover.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-message {
+      padding: 16px 20px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(18, 12, 11, 0.92);
+      color: var(--muted);
+      font: 700 13px Consolas, "Courier New", monospace;
+    }
+
+    @media (max-width: 920px) {
+      html,
+      body {
+        overflow: auto;
+      }
+
+      .application {
+        position: relative;
+        min-height: 100vh;
+      }
+
+      .menu-screen {
+        position: relative;
+        min-height: 100vh;
+      }
+
+      .menu-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        min-height: 500px;
+      }
+
+      .hero-content {
+        min-height: 500px;
+      }
+
+      .player-screen {
+        position: fixed;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .menu-screen {
+        padding: 12px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .bridge-badge {
+        display: none;
+      }
+
+      .hero-content {
+        padding: 21px;
+      }
+
+      .hero h2 {
+        font-size: 41px;
+      }
+
+      .menu-footer {
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .player-label {
+        display: none;
+      }
+
+      .player-topbar {
+        justify-content: flex-end;
+      }
+    }
+  </style>
 </head>
+
 <body>
+  <div class="application">
 
-<!-- ================= MENU ================= -->
-<div class="shell" id="menu">
-  <header class="top">
-    <div class="brand">
-      <div class="mark"></div>
-      <div>
-        <h1>DreadRules Renderer</h1>
-        <div class="sub">scene-only · phone rules · WebM export</div>
+    <section
+      id="menuScreen"
+      class="menu-screen"
+      aria-label="DreadRules menu"
+    >
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"></div>
+
+          <div class="brand-copy">
+            <h1>DreadRules Renderer</h1>
+            <p>scene-only horror animation · WebM output</p>
+          </div>
+        </div>
+
+        <div id="bridgeBadge" class="bridge-badge">
+          Starting…
+        </div>
+      </header>
+
+      <main class="menu-layout">
+        <section class="hero">
+          <div class="hero-background" aria-hidden="true">
+            <div class="cafeteria-wall">
+              <div class="cafeteria-window window-one"></div>
+              <div class="cafeteria-window window-two"></div>
+              <div class="cafeteria-window window-three"></div>
+              <div class="serving-counter"></div>
+            </div>
+
+            <div class="phone-shape"></div>
+            <div class="red-glow"></div>
+          </div>
+
+          <div class="hero-content">
+            <div>
+              <div class="eyebrow">
+                Current DreadRules story
+              </div>
+
+              <h2 id="heroTitle">
+                If the Lunch Lady Doesn't Serve Food, DON'T EAT
+              </h2>
+
+              <p class="hero-description">
+                Play the complete three-minute cafeteria scene. The animation
+                remains in its original player, including playback, scrubbing,
+                voiceover and WebM rendering.
+              </p>
+            </div>
+
+            <div class="hero-actions">
+              <button
+                id="playSceneButton"
+                class="primary"
+                type="button"
+              >
+                Play Scene
+              </button>
+
+              <button
+                id="loadProjectButton"
+                type="button"
+              >
+                Load .dreadrules
+              </button>
+
+              <button
+                id="openDirectButton"
+                type="button"
+              >
+                Open Player Directly
+              </button>
+
+              <button
+                id="resetProjectButton"
+                class="danger"
+                type="button"
+              >
+                Reset Project
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="side-column">
+          <section class="card">
+            <h3>Current scene</h3>
+
+            <div class="fact">
+              <span>Project</span>
+              <strong id="projectFact">Built-in</strong>
+            </div>
+
+            <div class="fact">
+              <span>Title</span>
+              <strong id="titleFact">Lunch Lady</strong>
+            </div>
+
+            <div class="fact">
+              <span>Rules</span>
+              <strong id="rulesFact">7</strong>
+            </div>
+
+            <div class="fact">
+              <span>Duration</span>
+              <strong id="durationFact">180 s</strong>
+            </div>
+
+            <div class="fact">
+              <span>Frame rate</span>
+              <strong id="fpsFact">30 FPS</strong>
+            </div>
+
+            <div class="fact">
+              <span>Set</span>
+              <strong id="setFact">school</strong>
+            </div>
+
+            <div class="fact">
+              <span>Rule object</span>
+              <strong id="objectFact">phone</strong>
+            </div>
+
+            <div class="fact">
+              <span>Player page</span>
+              <strong id="pageFact">lunchlady.html</strong>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>Status</h3>
+
+            <div
+              id="statusBox"
+              class="status-box"
+              role="status"
+              aria-live="polite"
+            >
+              Ready. Press Play Scene.
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>Controls</h3>
+
+            <div class="fact">
+              <span>Return to menu</span>
+              <strong>Escape</strong>
+            </div>
+
+            <div class="fact">
+              <span>Play or pause</span>
+              <strong>Space</strong>
+            </div>
+
+            <div class="fact">
+              <span>Output</span>
+              <strong>WebM</strong>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="menu-footer">
+        <span>sceneOnly: true · overlayText: false</span>
+        <span>No external runtime required</span>
+      </footer>
+    </section>
+
+    <section
+      id="playerScreen"
+      class="player-screen"
+      aria-label="DreadRules scene player"
+    >
+      <div id="loadingCover" class="loading-cover">
+        <div id="loadingMessage" class="loading-message">
+          Loading lunchlady.html…
+        </div>
       </div>
-    </div>
-    <div class="badge" id="bridgeBadge">Checking…</div>
-  </header>
 
-  <main class="main">
-    <section class="hero">
-      <h2>If the Lunch Lady Doesn't Serve Food, DON'T EAT</h2>
-      <p>The scene is built into this app, so Play Scene always works. Loading a .dreadrules file is optional and only overrides the title, duration and rule text.</p>
-      <div class="actions">
-        <button class="primary" id="playBtn">Play Scene</button>
-        <button id="loadBtn">Load .dreadrules</button>
-        <button id="resetBtn">Reset Project</button>
+      <iframe
+        id="sceneFrame"
+        class="scene-frame"
+        title="DreadRules Lunch Lady scene"
+        allow="autoplay"
+      ></iframe>
+
+      <div class="player-topbar">
+        <div id="playerLabel" class="player-label">
+          If the Lunch Lady Doesn't Serve Food, DON'T EAT
+        </div>
+
+        <div class="player-controls">
+          <button
+            id="reloadSceneButton"
+            type="button"
+          >
+            Restart Scene
+          </button>
+
+          <button
+            id="returnMenuButton"
+            type="button"
+          >
+            Menu
+          </button>
+        </div>
       </div>
     </section>
 
-    <aside class="side">
-      <section class="card">
-        <h3>Current Scene</h3>
-        <div class="fact"><span>Loaded file</span><strong id="fLoaded">Built-in</strong></div>
-        <div class="fact"><span>Title</span><strong id="fTitle">Lunch Lady</strong></div>
-        <div class="fact"><span>Rules</span><strong id="fRules">7</strong></div>
-        <div class="fact"><span>Duration</span><strong id="fSecs">180 s</strong></div>
-        <div class="fact"><span>Set</span><strong id="fSet">school</strong></div>
-        <div class="fact"><span>Rule object</span><strong id="fObj">phone</strong></div>
-      </section>
-      <section class="card">
-        <h3>Status</h3>
-        <div class="status" id="statusBox">Ready. Press Play Scene.</div>
-      </section>
-    </aside>
-  </main>
-</div>
-
-<!-- ================= PLAYER ================= -->
-<div id="player" class="hide">
-  <canvas id="stage" width="1080" height="1920"></canvas>
-  <div class="ptitle" id="playerTitle">If the Lunch Lady Doesn't Serve Food, DON'T EAT</div>
-  <div class="bar">
-    <div class="grp">
-      <button class="primary" id="pPlay">Pause</button>
-      <button id="pVoice">Voiceover</button>
-      <button id="pRestart">Restart</button>
-      <button id="pBack">Menu</button>
-    </div>
-    <input id="pScrub" type="range" min="0" max="5400" value="0">
-    <div class="grp" style="align-items:center">
-      <div class="meta" id="pMeta">00:00 / 03:00</div>
-      <button id="pExport">Render WebM</button>
-    </div>
   </div>
-</div>
 
-<script>
-(() => {
-"use strict";
+  <script>
+    (function () {
+      "use strict";
 
-/* ---------- plan ---------- */
-const W=1080,H=1920,FPS=30;
-let DURATION=180, N=FPS*DURATION;
+      var DEFAULT_SCENE_PAGE = "lunchlady.html";
+      var currentScenePage = DEFAULT_SCENE_PAGE;
+      var sceneIsOpen = false;
 
-let rules=[
-"IF THE LUNCH LADY DOESN'T SERVE FOOD, DON'T EAT. YOU'RE NOT THE ONE WHO'S EATING TODAY.",
-"KEEP THIS PHONE FACE-UP. IF THE WRITING STOPS, DO NOT LOOK TOWARD THE KITCHEN.",
-"WHEN THE BELL RINGS TWICE, STAY SEATED UNTIL THE RED LIGHT ABOVE THE SERVING LINE TURNS OFF.",
-"IF YOUR TRAY COMES BACK FULL, PUSH IT UNDER THE TABLE. DO NOT TOUCH WHAT IS MOVING BENEATH THE FOOD.",
-"IF THE PHONE WRITES YOUR NAME, USE THE DISH RETURN. THE CAFETERIA DOORS WILL TAKE YOU BACK TO YOUR TABLE.",
-"IN THE KITCHEN, IF THE FREEZER KNOCKS THREE TIMES, DO NOT KNOCK BACK.",
-"RUN OUTSIDE. DO NOT LOOK BACK UNTIL EVERY POLICE LIGHT IS BLUE. IF ONE LIGHT IS STILL RED, IT FOLLOWED YOU OUT."];
+      var menuScreen = document.getElementById("menuScreen");
+      var playerScreen = document.getElementById("playerScreen");
+      var sceneFrame = document.getElementById("sceneFrame");
+      var loadingCover = document.getElementById("loadingCover");
+      var loadingMessage = document.getElementById("loadingMessage");
 
-let title="If the Lunch Lady Doesn't Serve Food, DON'T EAT";
+      var bridgeBadge = document.getElementById("bridgeBadge");
+      var statusBox = document.getElementById("statusBox");
 
-const narration=[
-"It was a normal school lunch. The cafeteria was loud, the kitchen was busy, and sunlight covered the tables by the windows.",
-"Then the lunch lady looked toward your table. The serving spoon fell from the counter. She disappeared into the kitchen without serving a single tray.",
-"That was when a video began playing on your phone. You did not open it. You could not close it.",
-"The first message typed itself across the screen. If the lunch lady doesn't serve food, don't eat. You're not the one who's eating today.",
-"The serving hatch slammed shut. Every conversation in the cafeteria stopped at once.",
-"Keep this phone face-up. If the writing stops, do not look toward the kitchen.",
-"The screen went black. Something passed behind the kitchen window. When the writing returned, the shadow was gone.",
-"The school bell rang once. Then twice. Stay seated until the red light above the serving line turns off.",
-"But the table began moving. It scraped across the floor, carrying everything toward the serving hatch. You ran.",
-"Your empty tray followed you. It stopped in front of the doors. It was no longer empty.",
-"The food rose. Then fell. It was breathing.",
-"Your name appeared on the phone. Once. Twice. Then over and over until it covered the screen.",
-"Use the dish return. The cafeteria doors will take you back to your table.",
-"Beyond the dish return was the school kitchen. The ovens were still on. Pots moved on their hooks.",
-"A long wet trail crossed the floor and ended at the walk-in freezer.",
-"If the freezer knocks three times, do not knock back. Knock. Knock. Knock.",
-"The service door locked. There was only one way to open it. You knocked back.",
-"Run outside. Do not look back until every police light is blue. If one light is still red, it followed you out.",
-"Student released. Cafeteria still hungry."].join(" ");
+      var playSceneButton =
+        document.getElementById("playSceneButton");
 
-/* ---------- elements ---------- */
-const menu=document.getElementById("menu");
-const player=document.getElementById("player");
-const canvas=document.getElementById("stage");
-const ctx=canvas.getContext("2d",{alpha:false});
-const S={frame:0,playing:false,last:performance.now(),recording:false,speaking:false,raf:0};
+      var loadProjectButton =
+        document.getElementById("loadProjectButton");
 
-const $=id=>document.getElementById(id);
+      var openDirectButton =
+        document.getElementById("openDirectButton");
 
-/* ---------- drawing ---------- */
-const P={outline:"#171212",sky:"#91cff0",sky2:"#d8f4ff",wall:"#f2dfb6",floor:"#c99062",
-table:"#e1b56f",tableDark:"#9d6644",steel:"#8da1a5",red:"#bd1e2d",red2:"#ff313a",
-policeBlue:"#1c8dff",white:"#fff2cf",phone:"#101218",screen:"#eaf5e8",blood:"#7a1017"};
+      var resetProjectButton =
+        document.getElementById("resetProjectButton");
 
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const lerp=(a,b,t)=>a+(b-a)*t;
-const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
-const sec=f=>f/FPS;
-const btw=(s,a,b)=>clamp((s-a)/(b-a),0,1);
-const hash=n=>{const x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
-const rnd=(s,a,b)=>lerp(a,b,hash(s));
-const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
-const sRect=(x,y,w,h,c,l=6)=>{ctx.strokeStyle=c;ctx.lineWidth=l;ctx.strokeRect(x,y,w,h)};
-const line=(a,b,c,d,col,l=5)=>{ctx.strokeStyle=col;ctx.lineWidth=l;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()};
-const txt=(t,x,y,s,c,al="left",f="Arial")=>{ctx.fillStyle=c;ctx.font=`900 ${s}px ${f}`;ctx.textAlign=al;ctx.textBaseline="top";ctx.fillText(t,x,y)};
-const glow=(x,y,r,c,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,"rgba(0,0,0,0)");ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.globalAlpha=1};
-const poly=(p,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();ctx.fill()};
+      var reloadSceneButton =
+        document.getElementById("reloadSceneButton");
 
-function wrap(str,max){const w=String(str).toUpperCase().split(/\s+/);const L=[];let l="";
-for(const x of w){const n=l?l+" "+x:x;if(n.length>max&&l){L.push(l);l=x}else l=n}if(l)L.push(l);return L}
+      var returnMenuButton =
+        document.getElementById("returnMenuButton");
 
-const STARTS=[30,52,74,101,123,156,174];
-function ruleIdx(s){if(s<30)return -1;if(s<52)return 0;if(s<73)return 1;if(s<96)return 2;if(s<122)return 3;if(s<145)return 4;if(s<170)return 5;return 6}
-function typed(i,s){if(i<0)return"";const sp=[34,32,30,29,35,30,38][i];const raw=rules[i]||"";
-const c=Math.floor(Math.max(0,s-STARTS[i])*sp);return raw.slice(0,clamp(c,0,raw.length))}
-function redAmt(s){return clamp(btw(s,72,100)*.35+btw(s,145,172)*.65+btw(s,172,176)*.5,0,1)}
+      function setStatus(message, type) {
+        statusBox.className = "status-box";
 
-function sky(s){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,P.sky2);g.addColorStop(.55,P.sky);g.addColorStop(1,"#b8e9bd");
-ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-for(let i=0;i<7;i++){const x=80+i*150+rnd(i,-24,24),y=520+rnd(i+9,-25,35);rect(x,y,36,220,"#7b5b38");
-for(let j=0;j<5;j++)glow(x+18+rnd(i*10+j,-55,55),y-25+rnd(j,-25,45),90,"#3e9157",.55)}}
+        if (type) {
+          statusBox.classList.add(type);
+        }
 
-function windows(){for(let i=0;i<3;i++){const x=110+i*285;rect(x,155,210,270,"#c3f0ff");sRect(x,155,210,270,"#7e918b",7);
-line(x+105,155,x+105,425,"#7e918b",5);line(x,285,x+210,285,"#7e918b",5)}}
+        statusBox.textContent = String(message || "");
+      }
 
-function phone(x,y,sc,s,forced=-2){
-const r=forced===-2?ruleIdx(s):forced;
-const cor=clamp((r+1)/7+btw(s,86,174)*.35,0,1);
-ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(s*2.4)*.01*cor);
-rect(0,0,185*sc,315*sc,P.phone);sRect(0,0,185*sc,315*sc,"#010101",8*sc);
-rect(14
+      function isSafeScenePage(value) {
+        return /^[a-zA-Z0-9._-]+\.html$/.test(String(value || ""));
+      }
+
+      function normaliseScenePage(value) {
+        if (isSafeScenePage(value)) {
+          return String(value);
+        }
+
+        return DEFAULT_SCENE_PAGE;
+      }
+
+      function setText(id, value, fallback) {
+        var node = document.getElementById(id);
+
+        if (!node) {
+          return;
+        }
+
+        if (
+          value === undefined ||
+          value === null ||
+          value === ""
+        ) {
+          node.textContent = fallback || "-";
+          return;
+        }
+
+        node.textContent = String(value);
+      }
+
+      function updateProjectFacts(project) {
+        if (!project || !project.loaded) {
+          currentScenePage = DEFAULT_SCENE_PAGE;
+
+          setText("projectFact", "Built-in");
+          setText("titleFact", "Lunch Lady");
+          setText("rulesFact", "7");
+          setText("durationFact", "180 s");
+          setText("fpsFact", "30 FPS");
+          setText("setFact", "school");
+          setText("objectFact", "phone");
+          setText("pageFact", currentScenePage);
+
+          return;
+        }
+
+        currentScenePage = normaliseScenePage(
+          project.scenePage || DEFAULT_SCENE_PAGE
+        );
+
+        setText(
+          "projectFact",
+          project.name || "Loaded"
+        );
+
+        setText(
+          "titleFact",
+          project.title || "Untitled"
+        );
+
+        setText(
+          "rulesFact",
+          project.rules,
+          "0"
+        );
+
+        setText(
+          "durationFact",
+          project.seconds
+            ? String(project.seconds) + " s"
+            : "-"
+        );
+
+        setText(
+          "fpsFact",
+          project.fps
+            ? String(project.fps) + " FPS"
+            : "30 FPS"
+        );
+
+        setText(
+          "setFact",
+          project.set,
+          "school"
+        );
+
+        setText(
+          "objectFact",
+          project.object,
+          "phone"
+        );
+
+        setText(
+          "pageFact",
+          currentScenePage
+        );
+
+        if (project.title) {
+          setText("heroTitle", project.title);
+          setText("playerLabel", project.title);
+        }
+      }
+
+      function buildSceneURL() {
+        var page = normaliseScenePage(currentScenePage);
+        var query = new URLSearchParams();
+
+        query.set("fromDesktop", "1");
+        query.set("autoplay", "1");
+        query.set("mode", "night");
+        query.set("t", String(Date.now()));
+
+        return "./" + page + "?" + query.toString();
+      }
+
+      function showLoading(message) {
+        loadingMessage.textContent =
+          message || "Loading scene…";
+
+        loadingCover.classList.remove("hidden");
+      }
+
+      function hideLoading() {
+        loadingCover.classList.add("hidden");
+      }
+
+      function openScene() {
+        var url = buildSceneURL();
+
+        sceneIsOpen = true;
+        showLoading("Loading " + currentScenePage + "…");
+
+        menuScreen.classList.add("hidden");
+        playerScreen.classList.add("visible");
+
+        sceneFrame.src = url;
+
+        window.setTimeout(function () {
+          hideLoading();
+        }, 3500);
+      }
+
+      function reloadScene() {
+        if (!sceneIsOpen) {
+          openScene();
+          return;
+        }
+
+        showLoading("Restarting scene…");
+        sceneFrame.src = buildSceneURL();
+      }
+
+      function returnToMenu() {
+        sceneIsOpen = false;
+
+        playerScreen.classList.remove("visible");
+        menuScreen.classList.remove("hidden");
+
+        /*
+          Clearing the iframe stops its animation, speech synthesis,
+          audio context and recording work.
+        */
+        sceneFrame.src = "about:blank";
+
+        hideLoading();
+        setStatus("Returned to menu.", "success");
+      }
+
+      function openSceneDirectly() {
+        window.location.href = buildSceneURL();
+      }
+
+      async function refreshProjectStatus() {
+        if (
+          !window.DreadDesktop ||
+          typeof window.DreadDesktop.projectStatus !== "function"
+        ) {
+          bridgeBadge.textContent = "Browser preview";
+          updateProjectFacts(null);
+
+          setStatus(
+            "Browser mode detected. The built-in scene can still be opened.",
+            "warning"
+          );
+
+          return;
+        }
+
+        bridgeBadge.textContent = "Desktop ready";
+
+        try {
+          var project =
+            await window.DreadDesktop.projectStatus();
+
+          if (project && project.loaded) {
+            updateProjectFacts(project);
+
+            setStatus(
+              "Loaded: " +
+                (project.title || "Untitled") +
+                " · " +
+                String(project.rules || 0) +
+                " rules · " +
+                String(project.seconds || 0) +
+                " s",
+              "success"
+            );
+          } else {
+            updateProjectFacts(null);
+            setStatus(
+              "Ready. Press Play Scene.",
+              ""
+            );
+          }
+        } catch (error) {
+          updateProjectFacts(null);
+
+          setStatus(
+            "Could not read the loaded project: " +
+              String(error && error.message
+                ? error.message
+                : error),
+            "error"
+          );
+        }
+      }
+
+      async function loadProject() {
+        if (
+          !window.DreadDesktop ||
+          typeof window.DreadDesktop.loadProject !== "function"
+        ) {
+          setStatus(
+            "Project loading is available inside the Electron app. Play Scene still opens the built-in animation.",
+            "warning"
+          );
+
+          return;
+        }
+
+        loadProjectButton.disabled = true;
+        setStatus("Choose a .dreadrules file…", "");
+
+        try {
+          var result =
+            await window.DreadDesktop.loadProject();
+
+          if (!result || result.canceled) {
+            setStatus("Project loading cancelled.", "");
+            return;
+          }
+
+          if (!result.ok) {
+            setStatus(
+              "Project could not be loaded: " +
+                String(result.error || "Unknown error"),
+              "error"
+            );
+
+            return;
+          }
+
+          currentScenePage = normaliseScenePage(
+            result.scenePage || DEFAULT_SCENE_PAGE
+          );
+
+          updateProjectFacts({
+            loaded: true,
+            name: result.name,
+            title: result.title,
+            rules: result.rules,
+            seconds: result.seconds,
+            fps: result.fps,
+            set: result.set,
+            object: result.object,
+            scenePage: currentScenePage
+          });
+
+          setStatus(
+            "Loaded " +
+              String(result.name || "project") +
+              ". Press Play Scene.",
+            "success"
+          );
+        } catch (error) {
+          setStatus(
+            "Project could not be loaded: " +
+              String(error && error.message
+                ? error.message
+                : error),
+            "error"
+          );
+        } finally {
+          loadProjectButton.disabled = false;
+        }
+      }
+
+      async function resetProject() {
+        resetProjectButton.disabled = true;
+
+        try {
+          if (
+            window.DreadDesktop &&
+            typeof window.DreadDesktop.resetProject === "function"
+          ) {
+            await window.DreadDesktop.resetProject();
+          }
+
+          currentScenePage = DEFAULT_SCENE_PAGE;
+          updateProjectFacts(null);
+
+          setText(
+            "heroTitle",
+            "If the Lunch Lady Doesn't Serve Food, DON'T EAT"
+          );
+
+          setText(
+            "playerLabel",
+            "If the Lunch Lady Doesn't Serve Food, DON'T EAT"
+          );
+
+          setStatus(
+            "Project reset. The built-in Lunch Lady scene is active.",
+            "success"
+          );
+        } catch (error) {
+          setStatus(
+            "Project reset failed: " +
+              String(error && error.message
+                ? error.message
+                : error),
+            "error"
+          );
+        } finally {
+          resetProjectButton.disabled = false;
+        }
+      }
+
+      sceneFrame.addEventListener("load", function () {
+        if (!sceneIsOpen) {
+          return;
+        }
+
+        hideLoading();
+      });
+
+      playSceneButton.addEventListener(
+        "click",
+        openScene
+      );
+
+      loadProjectButton.addEventListener(
+        "click",
+        loadProject
+      );
+
+      openDirectButton.addEventListener(
+        "click",
+        openSceneDirectly
+      );
+
+      resetProjectButton.addEventListener(
+        "click",
+        resetProject
+      );
+
+      reloadSceneButton.addEventListener(
+        "click",
+        reloadScene
+      );
+
+      returnMenuButton.addEventListener(
+        "click",
+        returnToMenu
+      );
+
+      window.addEventListener("keydown", function (event) {
+        if (
+          event.key === "Escape" &&
+          playerScreen.classList.contains("visible")
+        ) {
+          event.preventDefault();
+          returnToMenu();
+        }
+      });
+
+      refreshProjectStatus();
+    })();
+  </script>
+</body>
+</html>
