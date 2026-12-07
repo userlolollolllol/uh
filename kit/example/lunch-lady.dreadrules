@@ -1,0 +1,65 @@
+{
+  "title": "If the Lunch Lady Doesn't Serve Food, DON'T EAT",
+  "mode": "scene_only",
+  "sceneOnly": true,
+  "overlayText": false,
+  "set": "cafeteria",
+  "setting": "school cafeteria",
+  "durationSeconds": 180,
+  "fps": 30,
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "format": "webm"
+  },
+  "room": {
+    "name": "school cafeteria",
+    "kind": "cafeteria",
+    "x0": -4,
+    "x1": 4,
+    "z0": -16,
+    "z1": 2.4,
+    "h": 3.4,
+    "floor": "#b7ad94",
+    "wall": "#c7cbb3",
+    "ceiling": "#77786f"
+  },
+  "ruleObjects": [
+    {
+      "kind": "phone",
+      "id": "student-phone",
+      "p": [-0.35, 0.82, -1.0],
+      "ry": 0.2,
+      "w": 0.18
+    }
+  ],
+  "lights": [
+    { "id": "cl0", "p": [0, 0, -14], "kind": "tube" },
+    { "id": "cl1", "p": [0, 0, -11], "kind": "tube" },
+    { "id": "cl2", "p": [0, 0, -8], "kind": "tube" },
+    { "id": "cl3", "p": [0, 0, -5.2], "kind": "tube" },
+    { "id": "cl4", "p": [0, 0, -2.6], "kind": "tube" },
+    { "id": "cl5", "p": [0, 0, 0.4], "kind": "tube" }
+  ],
+  "props3d": [
+    { "type": "counter", "id": "serving-line", "p": [0, 0.48, -15.5], "w": 5.8, "h": 0.92, "d": 0.72, "color": "#9aa6a4" },
+    { "type": "box", "id": "tray", "p": [-0.1, 0.81, -1.0], "w": 0.34, "h": 0.03, "d": 0.24, "color": "#d9e1dd" }
+  ],
+  "threat": [
+    [0, -14.5],
+    [0.1, -12],
+    [0.1, -9.6],
+    [0.15, -7.2],
+    [0.1, -5],
+    [0.05, -3.4]
+  ],
+  "rules": [
+    "If the lunch lady doesn't serve food, don't eat. You're not the one eating today.",
+    "Keep this phone face-up. If the writing stops, don't look at the kitchen.",
+    "When the bell rings twice, stay seated until the red light turns off.",
+    "If your tray comes back full, push it under the table. Don't touch what moves.",
+    "If the phone writes your name, use the dish return to get back to your table.",
+    "In the kitchen, if the freezer knocks three times, do not knock back.",
+    "Run outside. Don't look back until every police light is blue."
+  ]
+}
